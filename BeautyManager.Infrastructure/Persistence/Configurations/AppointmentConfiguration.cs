@@ -62,12 +62,7 @@ public class AppointmentConfiguration
             .WithMany()
             .HasForeignKey(x => x.CustomerId)
             .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasOne(x => x.Service)
-            .WithMany()
-            .HasForeignKey(x => x.ServiceId)
-            .OnDelete(DeleteBehavior.Restrict);
-
+            
         builder.HasIndex(x => x.StartAt);
 
         builder.HasIndex(x => new

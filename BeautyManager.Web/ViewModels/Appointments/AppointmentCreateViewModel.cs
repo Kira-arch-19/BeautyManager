@@ -10,8 +10,6 @@ public class AppointmentCreateViewModel
     [Display(Name = "Cliente")]
     public Guid? CustomerId { get; set; }
 
-    [ValidateNever]
-    public Guid? ServiceId { get; set; }
 
     [MinLength(1,
         ErrorMessage = "Seleziona almeno un trattamento.")]
@@ -27,9 +25,6 @@ public class AppointmentCreateViewModel
     [DataType(DataType.Time)]
     [Display(Name = "Ora di inizio")]
     public TimeOnly? StartTime { get; set; }
-
-    [ValidateNever]
-    public decimal? Price { get; set; }
 
     [StringLength(4000)]
     [Display(Name = "Note")]

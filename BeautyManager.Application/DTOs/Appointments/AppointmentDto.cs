@@ -8,7 +8,6 @@ public sealed record AppointmentDto(
     string CustomerName,
     string CustomerPhone,
     bool CustomerWhatsAppOptIn,
-    Guid ServiceId,
     string ServiceName,
     string ServiceColor,
     DateTime StartAt,
@@ -22,6 +21,10 @@ public sealed record AppointmentDto(
     DateTime CreatedAt,
     DateTime? UpdatedAt)
 {
+    public IReadOnlyList<AppointmentServiceItemDto> ServiceItems
+        { get; init; }
+        = Array.Empty<AppointmentServiceItemDto>();
+
     public int DurationMinutes =>
         (int)(EndAt - StartAt).TotalMinutes;
 
@@ -31,8 +34,4 @@ public sealed record AppointmentDto(
 
     public string WhatsAppUrl =>
         $"https://wa.me/{CustomerPhone.TrimStart('+')}";
-    
-    public IReadOnlyList<AppointmentServiceItemDto> ServiceItems
-    { get; init; }
-    = Array.Empty<AppointmentServiceItemDto>();
 }

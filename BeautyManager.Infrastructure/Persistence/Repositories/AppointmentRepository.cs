@@ -2,9 +2,7 @@ using BeautyManager.Application.DTOs;
 using BeautyManager.Application.Interfaces;
 using BeautyManager.Domain.Entities;
 using BeautyManager.Domain.Enums;
-using BeautyManager.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace BeautyManager.Infrastructure.Persistence.Repositories;
 
@@ -18,6 +16,10 @@ public class AppointmentRepository : IAppointmentRepository
         _context = context;
     }
 
+    // ========================================
+    // GET ALL APPOINTMENTS
+    // ========================================
+
     public async Task<PagedResult<Appointment>> GetAllAsync(
         DateTime? fromUtc,
         DateTime? toUtc,
@@ -26,10 +28,11 @@ public class AppointmentRepository : IAppointmentRepository
         int page,
         int pageSize)
     {
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
         var query = _context.Appointments
             .AsNoTracking()
             .Include(x => x.Customer)
-            .Include(x => x.Service)
             .Include(x => x.ServiceItems)
             .AsQueryable();
 
@@ -82,26 +85,23 @@ public class AppointmentRepository : IAppointmentRepository
             page,
             pageSize);
     }
-public async Task<IReadOnlyList<Service>> GetServicesAsync(
-    IEnumerable<Guid> serviceIds)
-{
-    var ids = serviceIds
-        .Distinct()
-        .ToArray();
 
-    return await _context.Services
-        .AsNoTracking()
-        .Where(x => ids.Contains(x.Id))
-        .ToListAsync();
-}
+    // ========================================
+    // GET APPOINTMENT BY ID
+    // ========================================
+
     public async Task<Appointment?> GetByIdAsync(
         Guid id)
     {
         return await _context.Appointments
             .Include(x => x.Customer)
-            .Include(x => x.Service)
+            .Include(x => x.ServiceItems)
             .FirstOrDefaultAsync(x => x.Id == id);
     }
+
+    // ========================================
+    // GET CUSTOMER
+    // ========================================
 
     public async Task<Customer?> GetCustomerAsync(
         Guid id)
@@ -111,6 +111,10 @@ public async Task<IReadOnlyList<Service>> GetServicesAsync(
             .FirstOrDefaultAsync(x => x.Id == id);
     }
 
+    // ========================================
+    // GET SERVICE
+    // ========================================
+
     public async Task<Service?> GetServiceAsync(
         Guid id)
     {
@@ -118,6 +122,32 @@ public async Task<IReadOnlyList<Service>> GetServicesAsync(
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == id);
     }
+
+    // ========================================
+    // GET MULTIPLE SERVICES
+    // ========================================
+
+    public async Task<IReadOnlyList<Service>> GetServicesAsync(
+        IEnumerable<Guid> serviceIds)
+    {
+        var ids = serviceIds
+            .Distinct()
+            .ToArray();
+
+        if (ids.Length == 0)
+        {
+            return Array.Empty<Service>();
+        }
+
+        return await _context.Services
+            .AsNoTracking()
+            .Where(x => ids.Contains(x.Id))
+            .ToListAsync();
+    }
+
+    // ========================================
+    // GET ACTIVE CUSTOMERS
+    // ========================================
 
     public async Task<IReadOnlyList<Customer>>
         GetActiveCustomersAsync()
@@ -130,6 +160,10 @@ public async Task<IReadOnlyList<Service>> GetServicesAsync(
             .ToListAsync();
     }
 
+    // ========================================
+    // GET ACTIVE SERVICES
+    // ========================================
+
     public async Task<IReadOnlyList<Service>>
         GetActiveServicesAsync()
     {
@@ -140,6 +174,10 @@ public async Task<IReadOnlyList<Service>> GetServicesAsync(
             .ToListAsync();
     }
 
+    // ========================================
+    // BUSINESS SETTINGS
+    // ========================================
+
     public async Task<BusinessSettings?>
         GetBusinessSettingsAsync()
     {
@@ -147,6 +185,12 @@ public async Task<IReadOnlyList<Service>> GetServicesAsync(
             .AsNoTracking()
             .SingleOrDefaultAsync();
     }
+
+    // ========================================
+    // OVERLAP CHECK
+    // Utilizzabile per eventuali avvisi
+    // Non impedisce il salvataggio
+    // ========================================
 
     public async Task<bool> HasOverlapAsync(
         DateTime startAt,
@@ -170,6 +214,10 @@ public async Task<IReadOnlyList<Service>> GetServicesAsync(
             x.EndAt > startAt);
     }
 
+    // ========================================
+    // ADD APPOINTMENT
+    // ========================================
+
     public async Task AddAsync(
         Appointment appointment)
     {
@@ -177,19 +225,12 @@ public async Task<IReadOnlyList<Service>> GetServicesAsync(
             .AddAsync(appointment);
     }
 
+    // ========================================
+    // SAVE CHANGES
+    // ========================================
+
     public async Task SaveChangesAsync()
     {
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException ex)
-            when (ex.InnerException is PostgresException pg &&
-                  pg.SqlState == "23P01" &&
-                  pg.ConstraintName == "EX_Appointments_NoOverlap")
-        {
-            throw new DomainException(
-                "La fascia oraria selezionata è già occupata.");
-        }
+        await _context.SaveChangesAsync();
     }
 }

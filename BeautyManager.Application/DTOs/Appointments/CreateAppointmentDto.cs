@@ -2,10 +2,8 @@ namespace BeautyManager.Application.DTOs.Appointments;
 
 public sealed record CreateAppointmentDto(
     Guid CustomerId,
-    Guid ServiceId,
     DateTime LocalStartAt,
-    decimal? Price,
+    IReadOnlyList<SaveAppointmentServiceItemDto> Services,
     string? Notes,
-    bool ReminderEnabled,
-    IReadOnlyList<SaveAppointmentServiceItemDto>? Services = null
+    bool ReminderEnabled
 );

@@ -173,15 +173,12 @@ public class AppointmentsController : Controller
                     x.Price))
                 .ToList();
 
-            var dto = new CreateAppointmentDto(
-                model.CustomerId!.Value,
-                services[0].ServiceId,
-                localStart,
-                null,
-                model.Notes,
-                model.ReminderEnabled,
-                services);
-
+           var dto = new CreateAppointmentDto(
+    model.CustomerId!.Value,
+    localStart,
+    services,
+    model.Notes,
+    model.ReminderEnabled);
             var id =
                 await _appointmentService.CreateAsync(dto);
 
@@ -262,18 +259,7 @@ public class AppointmentsController : Controller
             })
             .ToList();
 
-        // Compatibilità con eventuali vecchi appuntamenti.
-
-        if (services.Count == 0)
-        {
-            services.Add(new AppointmentServiceItemViewModel
-            {
-                ServiceId = appointment.ServiceId,
-                DurationMinutes = appointment.DurationMinutes,
-                Price = appointment.Price
-            });
-        }
-
+    
         return View(new AppointmentEditViewModel
         {
             Id = appointment.Id,
@@ -353,11 +339,10 @@ public class AppointmentsController : Controller
                 .ToList();
 
             var dto = new UpdateAppointmentDto(
-                localStart,
-                appointment.Price,
-                model.Notes,
-                model.ReminderEnabled,
-                services);
+    localStart,
+    model.Notes,
+    model.ReminderEnabled,
+    services);
 
             var updated =
                 await _appointmentService.UpdateAsync(id, dto);

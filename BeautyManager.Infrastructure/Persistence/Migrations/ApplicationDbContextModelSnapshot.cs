@@ -55,9 +55,6 @@ namespace BeautyManager.Infrastructure.Persistence.Migrations
                     b.Property<int>("ScheduleVersion")
                         .HasColumnType("integer");
 
-                    b.Property<Guid>("ServiceId")
-                        .HasColumnType("uuid");
-
                     b.Property<DateTime>("StartAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -68,8 +65,6 @@ namespace BeautyManager.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("ServiceId");
 
                     b.HasIndex("StartAt");
 
@@ -599,15 +594,7 @@ namespace BeautyManager.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("BeautyManager.Domain.Entities.Service", "Service")
-                        .WithMany()
-                        .HasForeignKey("ServiceId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.Navigation("Customer");
-
-                    b.Navigation("Service");
                 });
 
             modelBuilder.Entity("BeautyManager.Domain.Entities.AppointmentServiceItem", b =>

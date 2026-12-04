@@ -149,14 +149,7 @@ public class AppointmentService : IAppointmentService
 
     // Supporto temporaneo alla vecchia interfaccia.
 
-    var requestedServices = dto.Services
-        ?? new List<SaveAppointmentServiceItemDto>
-        {
-            new(
-                dto.ServiceId,
-                null,
-                dto.Price)
-        };
+    var requestedServices = dto.Services;
 
     var selections = await ResolveServicesAsync(
         requestedServices);
@@ -264,59 +257,32 @@ public class AppointmentService : IAppointmentService
             timeZone);
     }
 
-    IReadOnlyList<AppointmentServiceSelection> selections;
+   IReadOnlyList<AppointmentServiceSelection> selections;
 
-    if (dto.Services is not null)
-    {
-        selections = await ResolveUpdatedServicesAsync(
-            appointment,
-            dto.Services);
-    }
-    else
-    {
-        // Compatibilità con la vecchia interfaccia.
+if (dto.Services is not null)
+{
+    selections = await ResolveUpdatedServicesAsync(
+        appointment,
+        dto.Services);
+}
+else
+{
+    selections = appointment.ServiceItems
+        .OrderBy(x => x.SortOrder)
+        .Select(x => new AppointmentServiceSelection(
+            x.ServiceId,
+            x.ServiceName,
+            x.ServiceColor,
+            x.DurationMinutes,
+            x.Price))
+        .ToList();
+}
 
-        selections = appointment.ServiceItems
-            .OrderBy(x => x.SortOrder)
-            .Select(x => new AppointmentServiceSelection(
-                x.ServiceId,
-                x.ServiceName,
-                x.ServiceColor,
-                x.DurationMinutes,
-                x.Price))
-            .ToList();
-
-        if (selections.Count == 0)
-        {
-            selections = new List<AppointmentServiceSelection>
-            {
-                new(
-                    appointment.ServiceId,
-                    appointment.Service.Name,
-                    appointment.Service.Color,
-                    appointment.DurationMinutes,
-                    dto.Price)
-            };
-        }
-        else if (selections.Count == 1)
-        {
-            ValidatePrice(dto.Price);
-
-            selections = new List<AppointmentServiceSelection>
-            {
-                selections[0] with
-                {
-                    Price = dto.Price
-                }
-            };
-        }
-        else if (dto.Price != appointment.Price)
-        {
-            throw new DomainException(
-                "Modificare i prezzi dei singoli trattamenti.");
-        }
-    }
-
+if (selections.Count == 0)
+{
+    throw new DomainException(
+        "L'appuntamento deve contenere almeno un trattamento.");
+}
     var totalDuration = selections.Sum(
         x => x.DurationMinutes);
 
@@ -365,43 +331,24 @@ public class AppointmentService : IAppointmentService
     // RESCHEDULE
     // ========================================
 
-    public async Task<bool> RescheduleAsync(
-        Guid id,
-        DateTime localStartAt)
-    {
-        var appointment =
-            await _repository.GetByIdAsync(id);
+   public async Task<bool> RescheduleAsync(
+    Guid id,
+    DateTime localStartAt)
+{
+    var appointment =
+        await _repository.GetByIdAsync(id);
 
-        if (appointment is null)
-            return false;
+    if (appointment is null)
+        return false;
 
-        return await UpdateAsync(
-            id,
-            new UpdateAppointmentDto(
-                localStartAt,
-                appointment.Price,
-                appointment.Notes,
-                appointment.ReminderEnabled));
-    }
+    return await UpdateAsync(
+        id,
+        new UpdateAppointmentDto(
+            localStartAt,
+            appointment.Notes,
+            appointment.ReminderEnabled));
+}
 
-    // ========================================
-    // CONFIRM
-    // ========================================
-
-    public async Task<bool> ConfirmAsync(Guid id)
-    {
-        var appointment =
-            await _repository.GetByIdAsync(id);
-
-        if (appointment is null)
-            return false;
-
-        appointment.Confirm();
-
-        await _repository.SaveChangesAsync();
-
-        return true;
-    }
 public async Task<bool> ChangeStatusAsync(
     Guid id,
     AppointmentStatus status,
@@ -652,21 +599,15 @@ public async Task<bool> ChangeStatusAsync(
         }
     }
 
-    private static void EnsureBookingAvailable(
-        Appointment appointment)
+   private static void EnsureBookingAvailable(
+    Appointment appointment)
+{
+    if (!appointment.Customer.IsActive)
     {
-        if (!appointment.Customer.IsActive)
-        {
-            throw new DomainException(
-                "Il cliente non è più attivo.");
-        }
-
-        if (!appointment.Service.IsActive)
-        {
-            throw new DomainException(
-                "Il trattamento non è più attivo.");
-        }
+        throw new DomainException(
+            "Il cliente non è più attivo.");
     }
+}
 private async Task<IReadOnlyList<AppointmentServiceSelection>>
     ResolveServicesAsync(
         IReadOnlyList<SaveAppointmentServiceItemDto> requestedServices)
@@ -850,6 +791,25 @@ private async Task<IReadOnlyList<AppointmentServiceSelection>>
 
     return result;
 }
+
+// ========================================
+// CONFIRM APPOINTMENT
+// ========================================
+
+public async Task<bool> ConfirmAsync(Guid id)
+{
+    var appointment = await _repository
+        .GetByIdAsync(id);
+
+    if (appointment is null)
+        return false;
+
+    appointment.Confirm();
+
+    await _repository.SaveChangesAsync();
+
+    return true;
+}
     // ========================================
     // MAPPING
     // ========================================
@@ -866,16 +826,13 @@ private static AppointmentDto MapToDto(
         appointment.Customer.FullName,
         appointment.Customer.PhoneNumber,
         appointment.Customer.WhatsAppOptIn,
-        appointment.ServiceId,
 
-        serviceItems.Count > 0
-            ? string.Join(
-                " + ",
-                serviceItems.Select(x => x.ServiceName))
-            : appointment.Service.Name,
+        string.Join(
+            " + ",
+            serviceItems.Select(x => x.ServiceName)),
 
         serviceItems.FirstOrDefault()?.ServiceColor
-            ?? appointment.Service.Color,
+            ?? "#D8B4C8",
 
         appointment.StartAt,
         appointment.EndAt,

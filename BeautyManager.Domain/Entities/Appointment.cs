@@ -7,7 +7,6 @@ namespace BeautyManager.Domain.Entities;
 public class Appointment : BaseEntity
 {
     public Guid CustomerId { get; private set; }
-    public Guid ServiceId { get; private set; }
 
     public DateTime StartAt { get; private set; }
     public DateTime EndAt { get; private set; }
@@ -25,8 +24,6 @@ public class Appointment : BaseEntity
     public string? CancellationReason { get; private set; }
 
      public Customer Customer { get; private set; } = null!;
-
-    public Service Service { get; private set; } = null!;
  
     private readonly List<AppointmentServiceItem> _serviceItems
     = new();
@@ -64,34 +61,6 @@ public class Appointment : BaseEntity
     SetServices(services);
 
     ScheduleVersion = 1;
-}
-public Appointment(
-    Guid customerId,
-    Guid serviceId,
-    DateTime startAt,
-    DateTime endAt,
-    decimal price,
-    string? notes = null,
-    bool reminderEnabled = true)
-{
-    if (customerId == Guid.Empty)
-        throw new DomainException("Cliente non valido.");
-
-    if (serviceId == Guid.Empty)
-        throw new DomainException("Trattamento non valido.");
-
-    ValidateDates(startAt, endAt);
-
-    if (price < 0)
-        throw new DomainException("Prezzo non valido.");
-
-    CustomerId = customerId;
-    ServiceId = serviceId;
-    StartAt = startAt;
-    EndAt = endAt;
-    Price = price;
-    Notes = notes?.Trim();
-    ReminderEnabled = reminderEnabled;
 }
 public void ChangeStatus(
     AppointmentStatus status,
@@ -279,9 +248,7 @@ public void ChangeStatus(
     _serviceItems.Clear();
     _serviceItems.AddRange(items);
 
-    // Compatibilità temporanea con il vecchio modello
-    ServiceId = items[0].ServiceId;
-
+    
     Price = totalPrice;
 
     if (EndAt != newEndAt)
