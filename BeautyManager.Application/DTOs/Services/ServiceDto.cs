@@ -1,0 +1,12 @@
+namespace BeautyManager.Application.DTOs.Services;
+
+public sealed record ServiceDto(
+    Guid Id,
+    string Name,
+    string? Description,
+    int DurationMinutes,
+    decimal Price,
+    string Color,
+    bool IsActive,
+    DateTime CreatedAt,
+    DateTime? UpdatedAt);

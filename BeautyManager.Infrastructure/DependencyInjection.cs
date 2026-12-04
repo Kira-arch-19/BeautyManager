@@ -96,7 +96,7 @@ public static class DependencyInjection
             };
         });
 services.AddScoped<ICustomerRepository, CustomerRepository>();
-
+services.AddScoped<IServiceRepository,ServiceRepository>();
 return services;
     }
 }

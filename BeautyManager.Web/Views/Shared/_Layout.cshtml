@@ -71,21 +71,33 @@
                                 </a>
                             </li>
 
-                            @if (User.IsInRole("Admin") ||
-                                 User.IsInRole("Operator"))
-                            {
-                                <li class="nav-item">
+                           @if (User.IsInRole("Admin") ||
+     User.IsInRole("Operator"))
+{
+    <li class="nav-item">
 
-                                    <a class="nav-link"
-                                       asp-controller="Customers"
-                                       asp-action="Index">
+        <a class="nav-link"
+           asp-controller="Customers"
+           asp-action="Index">
 
-                                        Clienti
+            Clienti
 
-                                    </a>
+        </a>
 
-                                </li>
-                            }
+    </li>
+
+    <li class="nav-item">
+
+        <a class="nav-link"
+           asp-controller="Services"
+           asp-action="Index">
+
+            Trattamenti
+
+        </a>
+
+    </li>
+}
 
                         </ul>
 

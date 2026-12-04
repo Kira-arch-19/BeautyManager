@@ -203,5 +203,109 @@ a {
     .beauty-table tbody td {
         padding: 10px;
     }
+    /* =========================================
+   TREATMENTS CATALOG
+========================================= */
+
+.treatment-card {
+    overflow: hidden;
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.treatment-card:hover {
+    transform: translateY(-3px);
+
+    box-shadow:
+        0 8px 25px rgba(73, 51, 63, 0.09);
+}
+
+.treatment-color-bar {
+    height: 6px;
+    width: 100%;
+}
+
+.treatment-icon {
+    width: 48px;
+    height: 48px;
+
+    border-radius: 12px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    color: #49333f;
+    font-size: 24px;
+}
+
+.treatment-description {
+    min-height: 44px;
+    font-size: 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.treatment-price {
+    font-size: 23px;
+    font-weight: 650;
+    color: var(--beauty-text);
+}
+
+.treatment-duration {
+    font-size: 13px;
+
+    background: #f0e8ed;
+    color: #80536e;
+
+    border-radius: 8px;
+    padding: 6px 12px;
+}
+
+.treatment-card form {
+    margin: 0;
+}
+
+/* =========================================
+   COLOR PICKER
+========================================= */
+
+.form-control-color {
+    width: 65px;
+    height: 48px;
+    padding: 5px;
+    cursor: pointer;
+}
+
+.calendar-preview-container {
+    padding: 20px;
+    background: #faf7f9;
+    border: 1px solid var(--beauty-border);
+    border-radius: 12px;
+}
+
+.calendar-event-preview {
+    max-width: 380px;
+    min-height: 80px;
+
+    padding: 14px 18px;
+
+    border-radius: 8px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+
+    color: #49333f;
+    overflow-wrap: anywhere;
+    border-left: 5px solid rgba(0, 0, 0, 0.15);
+}
+
+.calendar-event-preview span {
+    font-size: 13px;
+}
 
 }

@@ -1,0 +1,183 @@
+@model BeautyManager.Web.ViewModels.Services.ServiceFormViewModel
+
+<input asp-for="Id" type="hidden" />
+
+<div asp-validation-summary="ModelOnly"
+     class="text-danger mb-3">
+</div>
+
+<h5 class="mb-4">
+    Informazioni trattamento
+</h5>
+
+<div class="row g-4">
+
+    <div class="col-12">
+
+        <label asp-for="Name"
+               class="form-label"></label>
+
+        <input asp-for="Name"
+               class="form-control"
+               placeholder="Es. Manicure semipermanente" />
+
+        <span asp-validation-for="Name"
+              class="text-danger"></span>
+
+    </div>
+
+    <div class="col-md-6">
+
+        <label asp-for="DurationMinutes"
+               class="form-label"></label>
+
+        <div class="input-group">
+
+            <input asp-for="DurationMinutes"
+                   type="number"
+                   min="1"
+                   max="1440"
+                   class="form-control" />
+
+            <span class="input-group-text">
+                minuti
+            </span>
+
+        </div>
+
+        <span asp-validation-for="DurationMinutes"
+              class="text-danger"></span>
+
+    </div>
+
+    <div class="col-md-6">
+
+        <label asp-for="Price"
+               class="form-label"></label>
+
+        <div class="input-group">
+
+            <span class="input-group-text">
+                €
+            </span>
+
+            <input asp-for="Price"
+                   type="number"
+                   min="0"
+                   max="99999999.99"
+                   step="0.01"
+                   class="form-control" />
+
+        </div>
+
+        <span asp-validation-for="Price"
+              class="text-danger"></span>
+
+    </div>
+
+    <div class="col-12">
+
+        <label asp-for="Description"
+               class="form-label"></label>
+
+        <textarea asp-for="Description"
+                  class="form-control"
+                  rows="4"
+                  placeholder="Descrivi brevemente il trattamento...">
+        </textarea>
+
+        <span asp-validation-for="Description"
+              class="text-danger"></span>
+
+    </div>
+
+    <div class="col-12">
+
+        <hr />
+
+        <h5 class="mb-3">
+            Personalizzazione calendario
+        </h5>
+
+        <label asp-for="Color"
+               class="form-label"></label>
+
+        <div class="d-flex align-items-center gap-3">
+
+            <input asp-for="Color"
+                   type="color"
+                   class="form-control form-control-color"
+                   id="treatmentColor"
+                   title="Seleziona un colore" />
+
+            <span id="colorValue"
+                  class="text-muted">
+
+                @Model.Color
+
+            </span>
+
+        </div>
+
+        <span asp-validation-for="Color"
+              class="text-danger"></span>
+
+        <p class="form-text mt-2">
+
+            Il colore selezionato verrà utilizzato
+            per identificare gli appuntamenti
+            di questo trattamento nel calendario.
+
+        </p>
+
+        <div class="calendar-preview-container mt-4">
+
+            <p class="small text-muted mb-2">
+                Anteprima appuntamento
+            </p>
+
+            <div id="calendarPreview"
+                 class="calendar-event-preview"
+                 style="background-color: @Model.Color;">
+
+                <strong id="previewName">
+
+                    @(string.IsNullOrWhiteSpace(Model.Name)
+                        ? "Nome trattamento"
+                        : Model.Name)
+
+                </strong>
+
+                <span id="previewDuration">
+
+                    @Model.DurationMinutes minuti
+
+                </span>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<hr class="my-4" />
+
+<div class="d-flex justify-content-end gap-2">
+
+    <a asp-action="Index"
+       class="btn btn-outline-secondary">
+
+        Annulla
+
+    </a>
+
+    <button type="submit"
+            class="btn btn-beauty">
+
+        Salva trattamento
+
+    </button>
+
+</div>
