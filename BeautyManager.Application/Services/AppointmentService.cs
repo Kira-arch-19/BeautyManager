@@ -166,10 +166,6 @@ public class AppointmentService : IAppointmentService
             endAt,
             settings);
 
-        await EnsureNoOverlapAsync(
-            startAt,
-            endAt);
-
         var appointment = new Appointment(
             customer.Id,
             service.Id,
@@ -239,10 +235,6 @@ public class AppointmentService : IAppointmentService
                 endAt,
                 settings);
 
-            await EnsureNoOverlapAsync(
-                startAt,
-                endAt,
-                appointment.Id);
         }
 
         appointment.Reschedule(
@@ -412,12 +404,11 @@ public class AppointmentService : IAppointmentService
         DateTime endAt,
         BusinessSettings settings)
     {
-        if (startAt <= DateTime.UtcNow)
-        {
+     
+        if(endAt <= startAt){
             throw new DomainException(
-                "Non puoi prenotare un appuntamento nel passato.");
+                "L'orario di fine dev'essere successivo all'inizio ");
         }
-
         var timeZone =
             TimeZoneInfo.FindSystemTimeZoneById(
                 settings.TimeZoneId);

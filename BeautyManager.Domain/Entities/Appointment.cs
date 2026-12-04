@@ -24,8 +24,15 @@ public class Appointment : BaseEntity
 
     public string? CancellationReason { get; private set; }
 
-    public Customer Customer { get; private set; } = null!;
+     public Customer Customer { get; private set; } = null!;
+
     public Service Service { get; private set; } = null!;
+ 
+    private readonly List<AppointmentServiceItem> _serviceItems
+    = new();
+
+    public IReadOnlyCollection<AppointmentServiceItem> ServiceItems
+    => _serviceItems.AsReadOnly();
 
     public int DurationMinutes =>
         (int)(EndAt - StartAt).TotalMinutes;
