@@ -25,4 +25,5 @@ public interface ICustomerService
 
     Task<IReadOnlyList<CustomerAppointmentDto>>
         GetAppointmentsAsync(Guid customerId);
+    Task<bool> DeleteAsync(Guid id);
 }

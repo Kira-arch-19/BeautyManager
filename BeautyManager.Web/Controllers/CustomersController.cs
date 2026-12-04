@@ -5,6 +5,7 @@ using BeautyManager.Domain.Exceptions;
 using BeautyManager.Web.ViewModels.Customers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace BeautyManager.Web.Controllers;
 
@@ -209,4 +210,41 @@ public class CustomersController : Controller
             model.Notes,
             model.WhatsAppOptIn);
     }
+
+    [HttpPost]
+[Authorize(Roles = AppRoles.Admin)]
+public async Task<IActionResult> Delete(Guid id)
+{
+    try
+    {
+        var deleted =
+            await _customerService.DeleteAsync(id);
+
+        if (!deleted)
+            return NotFound();
+
+        TempData["SuccessMessage"] =
+            "Cliente eliminato definitivamente.";
+
+        return RedirectToAction(nameof(Index));
+    }
+    catch (DomainException ex)
+    {
+        TempData["ErrorMessage"] = ex.Message;
+
+        return RedirectToAction(
+            nameof(Details),
+            new { id });
+    }
+    catch (DbUpdateException)
+    {
+        TempData["ErrorMessage"] =
+            "Impossibile eliminare il cliente. " +
+            "Potrebbero essere presenti dati associati.";
+
+        return RedirectToAction(
+            nameof(Details),
+            new { id });
+    }
+}
 }

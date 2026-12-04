@@ -1,4 +1,5 @@
 @using BeautyManager.Domain.Enums
+@using BeautyManager.Application.Security
 @using System.Globalization
 @model BeautyManager.Web.ViewModels.Customers.CustomerDetailsViewModel
 
@@ -11,6 +12,8 @@
         TimeZoneInfo.FindSystemTimeZoneById("Europe/Rome");
 
     var culture = CultureInfo.GetCultureInfo("it-IT");
+
+    var isAdmin = User.IsInRole(AppRoles.Admin);
 }
 
 <div class="container-fluid py-4">
@@ -24,6 +27,13 @@
     {
         <div class="alert alert-success mt-3">
             @message
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string error)
+    {
+        <div class="alert alert-danger mt-3">
+            @error
         </div>
     }
 
@@ -83,6 +93,8 @@
 
         <div class="col-lg-4">
 
+            <!-- INFORMAZIONI CLIENTE -->
+
             <div class="card beauty-card">
 
                 <div class="card-body p-4">
@@ -131,6 +143,7 @@
                         {
                             <p class="small text-muted mt-2">
                                 Autorizzati il
+
                                 @TimeZoneInfo.ConvertTimeFromUtc(
                                     customer.WhatsAppOptInAt.Value,
                                     timeZone).ToString("dd/MM/yyyy HH:mm")
@@ -149,18 +162,30 @@
                     <h6>Note</h6>
 
                     <p class="text-muted"
-                       style="white-space: pre-wrap; overflow-wrap: anywhere;">@(customer.Notes ?? "Nessuna nota.")</p>
+                       style="white-space: pre-wrap;
+                              overflow-wrap: anywhere;">@(customer.Notes ?? "Nessuna nota.")</p>
 
                 </div>
 
             </div>
 
+            <!-- GESTIONE STATO CLIENTE -->
+
             <div class="card beauty-card mt-4">
 
                 <div class="card-body p-4">
 
+                    <h5 class="mb-3">
+                        Gestione cliente
+                    </h5>
+
                     @if (customer.IsActive)
                     {
+                        <p class="small text-muted">
+                            Disattiva il cliente mantenendo
+                            i suoi dati e lo storico degli appuntamenti.
+                        </p>
+
                         <form asp-action="Deactivate"
                               asp-route-id="@customer.Id"
                               method="post"
@@ -168,20 +193,29 @@
 
                             <button type="submit"
                                     class="btn btn-outline-danger w-100">
+
                                 Disattiva cliente
+
                             </button>
 
                         </form>
                     }
                     else
                     {
+                        <p class="small text-muted">
+                            Riattiva il cliente per renderlo
+                            nuovamente disponibile nell'anagrafica attiva.
+                        </p>
+
                         <form asp-action="Activate"
                               asp-route-id="@customer.Id"
                               method="post">
 
                             <button type="submit"
                                     class="btn btn-outline-success w-100">
+
                                 Riattiva cliente
+
                             </button>
 
                         </form>
@@ -191,7 +225,65 @@
 
             </div>
 
+            <!-- ELIMINAZIONE DEFINITIVA -->
+
+            @if (isAdmin)
+            {
+                <div class="card beauty-card border-danger mt-4">
+
+                    <div class="card-body p-4">
+
+                        <h5 class="text-danger mb-3">
+                            Eliminazione definitiva
+                        </h5>
+
+                        @if (Model.Appointments.Count > 0)
+                        {
+                            <p class="small text-muted">
+                                Questo cliente possiede appuntamenti
+                                associati e non può essere eliminato.
+                                Puoi comunque disattivarlo.
+                            </p>
+
+                            <button type="button"
+                                    class="btn btn-outline-danger w-100"
+                                    disabled>
+
+                                Elimina definitivamente
+
+                            </button>
+                        }
+                        else
+                        {
+                            <p class="small text-muted">
+                                L'eliminazione è irreversibile.
+                                Tutti i dati anagrafici del cliente
+                                verranno rimossi definitivamente.
+                            </p>
+
+                            <form asp-action="Delete"
+                                  asp-route-id="@customer.Id"
+                                  method="post"
+                                  onsubmit="return confirm('Sei sicuro di voler eliminare definitivamente questo cliente? Questa operazione non può essere annullata.');">
+
+                                <button type="submit"
+                                        class="btn btn-danger w-100">
+
+                                    Elimina definitivamente
+
+                                </button>
+
+                            </form>
+                        }
+
+                    </div>
+
+                </div>
+            }
+
         </div>
+
+        <!-- STORICO APPUNTAMENTI -->
 
         <div class="col-lg-8">
 
@@ -206,14 +298,16 @@
                     @if (Model.Appointments.Count == 0)
                     {
                         <div class="text-center text-muted py-5">
+
                             Nessun appuntamento registrato.
+
                         </div>
                     }
                     else
                     {
                         <div class="table-responsive">
 
-                            <table class="table align-middle">
+                            <table class="table beauty-table align-middle">
 
                                 <thead>
                                     <tr>
@@ -230,15 +324,46 @@
                                     {
                                         var status = appointment.Status switch
                                         {
-                                            AppointmentStatus.Scheduled => "Programmato",
-                                            AppointmentStatus.Confirmed => "Confermato",
-                                            AppointmentStatus.Completed => "Completato",
-                                            AppointmentStatus.Cancelled => "Annullato",
-                                            AppointmentStatus.NoShow => "Non presentato",
+                                            AppointmentStatus.Scheduled =>
+                                                "Programmato",
+
+                                            AppointmentStatus.Confirmed =>
+                                                "Confermato",
+
+                                            AppointmentStatus.Completed =>
+                                                "Completato",
+
+                                            AppointmentStatus.Cancelled =>
+                                                "Annullato",
+
+                                            AppointmentStatus.NoShow =>
+                                                "Non presentato",
+
                                             _ => "Sconosciuto"
                                         };
 
+                                        var badgeClass = appointment.Status switch
+                                        {
+                                            AppointmentStatus.Scheduled =>
+                                                "bg-primary",
+
+                                            AppointmentStatus.Confirmed =>
+                                                "bg-info text-dark",
+
+                                            AppointmentStatus.Completed =>
+                                                "bg-success",
+
+                                            AppointmentStatus.Cancelled =>
+                                                "bg-danger",
+
+                                            AppointmentStatus.NoShow =>
+                                                "bg-warning text-dark",
+
+                                            _ => "bg-secondary"
+                                        };
+
                                         <tr>
+
                                             <td>
                                                 @TimeZoneInfo.ConvertTimeFromUtc(
                                                     appointment.StartAt,
@@ -254,7 +379,12 @@
                                                     "C2", culture)
                                             </td>
 
-                                            <td>@status</td>
+                                            <td>
+                                                <span class="badge @badgeClass">
+                                                    @status
+                                                </span>
+                                            </td>
+
                                         </tr>
                                     }
 

@@ -2,6 +2,7 @@ using BeautyManager.Application.DTOs;
 using BeautyManager.Application.DTOs.Customers;
 using BeautyManager.Application.Interfaces;
 using BeautyManager.Domain.Entities;
+using BeautyManager.Domain.Exceptions;
 
 namespace BeautyManager.Application.Services;
 
@@ -162,4 +163,28 @@ public class CustomerService : ICustomerService
             customer.WhatsAppOptInAt,
             customer.CreatedAt);
     }
+public async Task<bool> DeleteAsync(Guid id)
+{
+    var customer = await _repository.GetByIdAsync(id);
+
+    if (customer is null)
+        return false;
+
+    var hasAppointments =
+        await _repository.HasAppointmentsAsync(id);
+
+    if (hasAppointments)
+    {
+        throw new DomainException(
+            "Impossibile eliminare il cliente perché " +
+            "possiede appuntamenti associati. " +
+            "Puoi disattivarlo.");
+    }
+
+    _repository.Remove(customer);
+
+    await _repository.SaveChangesAsync();
+
+    return true;
+}
 }

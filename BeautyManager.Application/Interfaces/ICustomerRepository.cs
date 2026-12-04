@@ -20,4 +20,8 @@ public interface ICustomerRepository
 
     Task<IReadOnlyList<CustomerAppointmentDto>>
         GetAppointmentsAsync(Guid customerId);
+
+    Task<bool> HasAppointmentsAsync(Guid customerId);
+
+    void Remove(Customer customer);
 }

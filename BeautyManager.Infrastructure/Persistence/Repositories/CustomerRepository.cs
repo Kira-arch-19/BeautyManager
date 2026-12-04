@@ -117,4 +117,14 @@ public class CustomerRepository : ICustomerRepository
                 x.Status))
             .ToListAsync();
     }
+    public async Task<bool> HasAppointmentsAsync(Guid customerId)
+    {
+    return await _context.Appointments
+        .AnyAsync(x => x.CustomerId == customerId);
+    }
+
+    public void Remove(Customer customer)
+    {
+    _context.Customers.Remove(customer);
+    }
 }
