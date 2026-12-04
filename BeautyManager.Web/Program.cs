@@ -3,13 +3,16 @@ using BeautyManager.Infrastructure.Identity;
 using BeautyManager.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
-
+using BeautyManager.Application;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 
+builder.Services.AddApplication();
+
 builder.Services.AddInfrastructure(
     builder.Configuration);
+
 
 builder.Services.AddAuthorization(options =>
 {

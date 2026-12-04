@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using BeautyManager.Application.Interfaces;
+using BeautyManager.Infrastructure.Persistence.Repositories;
 
 namespace BeautyManager.Infrastructure;
 
@@ -93,7 +95,8 @@ public static class DependencyInjection
                 }
             };
         });
+services.AddScoped<ICustomerRepository, CustomerRepository>();
 
-        return services;
+return services;
     }
 }
