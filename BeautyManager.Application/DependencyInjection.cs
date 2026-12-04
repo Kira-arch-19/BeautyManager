@@ -9,8 +9,17 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(
         this IServiceCollection services)
     {
-        services.AddScoped<ICustomerService, CustomerService>();
-        services.AddScoped<IServiceService,ServiceService>();
+        services.AddScoped<
+            ICustomerService,
+            CustomerService>();
+
+        services.AddScoped<
+            IServiceService,
+            ServiceService>();
+
+        services.AddScoped<
+            IAppointmentService,
+            AppointmentService>();
 
         return services;
     }
