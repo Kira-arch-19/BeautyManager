@@ -10,9 +10,13 @@ public class AppointmentCreateViewModel
     [Display(Name = "Cliente")]
     public Guid? CustomerId { get; set; }
 
-    [Required(ErrorMessage = "Seleziona un trattamento.")]
-    [Display(Name = "Trattamento")]
+    [ValidateNever]
     public Guid? ServiceId { get; set; }
+
+    [MinLength(1,
+        ErrorMessage = "Seleziona almeno un trattamento.")]
+    public List<AppointmentServiceItemViewModel> Services
+        { get; set; } = new();
 
     [Required(ErrorMessage = "Inserisci la data.")]
     [DataType(DataType.Date)]
@@ -24,11 +28,7 @@ public class AppointmentCreateViewModel
     [Display(Name = "Ora di inizio")]
     public TimeOnly? StartTime { get; set; }
 
-    [Range(typeof(decimal), "0", "99999999.99",
-        ParseLimitsInInvariantCulture = true,
-        ConvertValueInInvariantCulture = true,
-        ErrorMessage = "Inserisci un prezzo valido.")]
-    [Display(Name = "Prezzo (€)")]
+    [ValidateNever]
     public decimal? Price { get; set; }
 
     [StringLength(4000)]

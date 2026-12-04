@@ -31,4 +31,8 @@ public sealed record AppointmentDto(
 
     public string WhatsAppUrl =>
         $"https://wa.me/{CustomerPhone.TrimStart('+')}";
+    
+    public IReadOnlyList<AppointmentServiceItemDto> ServiceItems
+    { get; init; }
+    = Array.Empty<AppointmentServiceItemDto>();
 }

@@ -105,18 +105,21 @@ namespace BeautyManager.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer");
 
                     b.Property<decimal>("Price")
-                        .HasColumnType("numeric");
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
 
                     b.Property<string>("ServiceColor")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
 
                     b.Property<Guid>("ServiceId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("ServiceName")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
@@ -126,11 +129,18 @@ namespace BeautyManager.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AppointmentId");
-
                     b.HasIndex("ServiceId");
 
-                    b.ToTable("AppointmentServiceItem");
+                    b.HasIndex("AppointmentId", "SortOrder");
+
+                    b.ToTable("AppointmentServiceItems", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AppointmentServiceItems_Duration", "\"DurationMinutes\" BETWEEN 1 AND 1440");
+
+                            t.HasCheckConstraint("CK_AppointmentServiceItems_Price", "\"Price\" >= 0");
+
+                            t.HasCheckConstraint("CK_AppointmentServiceItems_SortOrder", "\"SortOrder\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("BeautyManager.Domain.Entities.BusinessSettings", b =>
@@ -611,7 +621,7 @@ namespace BeautyManager.Infrastructure.Persistence.Migrations
                     b.HasOne("BeautyManager.Domain.Entities.Service", "Service")
                         .WithMany()
                         .HasForeignKey("ServiceId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Appointment");

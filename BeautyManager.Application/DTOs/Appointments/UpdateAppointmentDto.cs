@@ -4,4 +4,6 @@ public sealed record UpdateAppointmentDto(
     DateTime LocalStartAt,
     decimal Price,
     string? Notes,
-    bool ReminderEnabled);
+    bool ReminderEnabled,
+    IReadOnlyList<SaveAppointmentServiceItemDto>? Services = null
+);

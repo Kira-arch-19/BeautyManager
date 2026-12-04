@@ -88,11 +88,14 @@ public class ServiceRepository : IServiceRepository
     }
 
     public async Task<bool> HasAppointmentsAsync(
-        Guid serviceId)
-    {
-        return await _context.Appointments
-            .AnyAsync(x => x.ServiceId == serviceId);
-    }
+    Guid serviceId)
+{
+    return await _context.Appointments
+        .AnyAsync(x => x.ServiceId == serviceId)
+
+        || await _context.AppointmentServiceItems
+        .AnyAsync(x => x.ServiceId == serviceId);
+}
 
     public void Remove(Service service)
     {

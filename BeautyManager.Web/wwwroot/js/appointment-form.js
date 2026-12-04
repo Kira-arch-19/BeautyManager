@@ -1,197 +1,288 @@
 document.addEventListener("DOMContentLoaded", function () {
 
-    const customer = document.getElementById("CustomerId");
-    const service = document.getElementById("ServiceId");
+    const rows = document.getElementById("treatmentRows");
+    const template = document.getElementById("treatmentTemplate");
+    const addButton = document.getElementById("addTreatment");
+
     const startTime = document.getElementById("StartTime");
     const endTime = document.getElementById("EndTime");
-    const price = document.getElementById("Price");
-    const reminder = document.getElementById("ReminderEnabled");
 
-    const preview = document.getElementById("appointmentPreview");
-    const previewCustomer = document.getElementById("previewCustomer");
-    const previewService = document.getElementById("previewService");
-    const previewTime = document.getElementById("previewTime");
-    const previewDuration = document.getElementById("previewDuration");
-    const previewPrice = document.getElementById("previewPrice");
+    const customer = document.getElementById("CustomerId");
+    const reminder = document.getElementById("ReminderEnabled");
     const reminderInfo = document.getElementById("reminderInfo");
+
+    const previewPrice = document.getElementById("previewPrice");
+    const previewDuration = document.getElementById("previewDuration");
+    const previewService = document.getElementById("previewService");
+
+    if (!rows || !template)
+        return;
 
     const currency = new Intl.NumberFormat("it-IT", {
         style: "currency",
         currency: "EUR"
     });
 
-    function selectedOption(element) {
-
-        return element
-            ? element.options[element.selectedIndex]
-            : null;
+    function getRows() {
+        return Array.from(
+            rows.querySelectorAll(".treatment-row")
+        );
     }
 
-    function getDuration() {
+    function reindexRows() {
 
-        if (service) {
+        const treatmentRows = getRows();
 
-            const option = selectedOption(service);
+        treatmentRows.forEach((row, index) => {
 
-            return Number(option?.dataset.duration || 0);
+            row.querySelectorAll("[data-field]")
+                .forEach(input => {
+
+                    input.name =
+                        `Services[${index}].${input.dataset.field}`;
+
+                });
+
+            row.querySelectorAll("[data-invariant]")
+                .forEach(input => {
+
+                    input.value =
+                        `Services[${index}].${input.dataset.invariant}`;
+
+                });
+
+            const removeButton =
+                row.querySelector(".remove-treatment");
+
+            if (removeButton) {
+                removeButton.disabled =
+                    treatmentRows.length === 1;
+            }
+
+        });
+    }
+
+    function updateSummary() {
+
+        let totalDuration = 0;
+        let totalCents = 0;
+        let selectedCount = 0;
+
+        getRows().forEach(row => {
+
+            const service =
+                row.querySelector('[data-field="ServiceId"]');
+
+            const duration =
+                row.querySelector(".treatment-duration");
+
+            const price =
+                row.querySelector(".treatment-price");
+
+            if (!service?.value)
+                return;
+
+            selectedCount++;
+
+            const durationValue =
+                Number(duration?.value || 0);
+
+            const priceValue =
+                Number(price?.value || 0);
+
+            if (Number.isFinite(durationValue))
+                totalDuration += durationValue;
+
+            if (Number.isFinite(priceValue))
+                totalCents += Math.round(priceValue * 100);
+
+        });
+
+        if (previewPrice) {
+
+            previewPrice.textContent =
+                currency.format(totalCents / 100);
         }
 
-        return Number(endTime?.dataset.duration || 0);
+        if (previewDuration) {
+
+            const hours =
+                Math.floor(totalDuration / 60);
+
+            const minutes =
+                totalDuration % 60;
+
+            previewDuration.textContent =
+                hours > 0
+                    ? `${hours}h ${minutes}min`
+                    : `${minutes} min`;
+        }
+
+        if (previewService) {
+
+            previewService.textContent =
+                selectedCount === 1
+                    ? "1 trattamento"
+                    : `${selectedCount} trattamenti`;
+        }
+
+        updateEndTime(totalDuration);
     }
 
-    function updateEndTime() {
+    function updateEndTime(duration) {
 
         if (!startTime || !endTime)
             return;
 
-        const duration = getDuration();
-
         if (!startTime.value || duration <= 0) {
 
             endTime.value = "";
-
-            if (previewTime)
-                previewTime.textContent = "--:-- - --:--";
-
             return;
         }
 
         const [hours, minutes] =
             startTime.value.split(":").map(Number);
 
-        const total = hours * 60 + minutes + duration;
+        const total =
+            hours * 60 + minutes + duration;
 
-        const endHours = Math.floor(total / 60) % 24;
-        const endMinutes = total % 60;
+        const endHours =
+            Math.floor(total / 60) % 24;
+
+        const endMinutes =
+            total % 60;
 
         const formatted =
             String(endHours).padStart(2, "0")
             + ":"
             + String(endMinutes).padStart(2, "0");
 
-        endTime.value =
-            formatted + (total >= 1440 ? " (+1 giorno)" : "");
-
-        if (previewTime) {
-
-            previewTime.textContent =
-                startTime.value + " - " + endTime.value;
-        }
-
-        if (previewDuration) {
-
-            previewDuration.textContent =
-                duration + " minuti";
-        }
+        endTime.value = formatted
+            + (total >= 1440 ? " (+1 giorno)" : "");
     }
 
-    function updatePricePreview() {
+    function applyTreatmentDefaults(select) {
 
-        if (!previewPrice || !price)
-            return;
+        const row = select.closest(".treatment-row");
 
-        const option = selectedOption(service);
+        const selectedOption =
+            select.options[select.selectedIndex];
 
-        const value = price.value !== ""
-            ? Number(price.value)
-            : Number(option?.dataset.price || 0);
+        const duration =
+            row.querySelector(".treatment-duration");
 
-        previewPrice.textContent =
-            currency.format(Number.isFinite(value) ? value : 0);
+        const price =
+            row.querySelector(".treatment-price");
+
+        duration.value =
+            selectedOption?.dataset.duration || "";
+
+        price.value =
+            selectedOption?.dataset.price || "";
+    }
+
+    function addTreatment() {
+
+        const fragment =
+            template.content.cloneNode(true);
+
+        rows.appendChild(fragment);
+
+        reindexRows();
+        updateSummary();
     }
 
     function updateCustomer() {
 
-        const option = selectedOption(customer);
-
-        if (previewCustomer) {
-
-            previewCustomer.textContent =
-                option?.dataset.name || "Cliente";
-        }
-
-        if (!reminder)
+        if (!customer || !reminder)
             return;
 
-        const hasConsent =
+        const option =
+            customer.options[customer.selectedIndex];
+
+        const consent =
             option?.dataset.consent === "true";
 
-        reminder.disabled = !hasConsent;
+        reminder.disabled = !consent;
 
         if (reminderInfo) {
 
-            reminderInfo.textContent = hasConsent
+            reminderInfo.textContent = consent
                 ? "Il cliente ha autorizzato i promemoria."
                 : "Il cliente non ha autorizzato i promemoria.";
         }
     }
 
-    function updateService(resetPrice) {
+    addButton?.addEventListener(
+        "click",
+        addTreatment
+    );
 
-        const option = selectedOption(service);
+    rows.addEventListener("change", function (event) {
 
-        if (previewService) {
+        if (event.target.matches(".treatment-select")) {
 
-            previewService.textContent =
-                option?.dataset.name || "Trattamento";
+            applyTreatmentDefaults(event.target);
         }
 
-        if (preview) {
+        updateSummary();
+    });
 
-            const color =
-                option?.dataset.color || "#D8B4C8";
+    rows.addEventListener("input", updateSummary);
 
-            preview.style.backgroundColor = color;
+    rows.addEventListener("click", function (event) {
 
-            const r = parseInt(color.slice(1, 3), 16);
-            const g = parseInt(color.slice(3, 5), 16);
-            const b = parseInt(color.slice(5, 7), 16);
+        const button =
+            event.target.closest(".remove-treatment");
 
-            const brightness =
-                (r * 299 + g * 587 + b * 114) / 1000;
+        if (!button || getRows().length <= 1)
+            return;
 
-            preview.style.color =
-                brightness > 128 ? "#212121" : "#ffffff";
-        }
+        button.closest(".treatment-row").remove();
 
-        if (resetPrice && price) {
-
-            price.value =
-                option?.dataset.price || "";
-        }
-
-        if (previewDuration) {
-
-            const duration = getDuration();
-
-            previewDuration.textContent =
-                duration > 0
-                    ? duration + " minuti"
-                    : "—";
-        }
-
-        updateEndTime();
-        updatePricePreview();
-    }
-
-    customer?.addEventListener(
-        "change", updateCustomer);
-
-    service?.addEventListener(
-        "change", () => updateService(true));
+        reindexRows();
+        updateSummary();
+    });
 
     startTime?.addEventListener(
-        "input", updateEndTime);
+        "input",
+        updateSummary
+    );
 
-    price?.addEventListener(
-        "input", updatePricePreview);
+    customer?.addEventListener(
+        "change",
+        updateCustomer
+    );
 
+    if (getRows().length === 0)
+        addTreatment();
+
+    getRows().forEach(row => {
+
+        const select =
+            row.querySelector(".treatment-select");
+
+        const duration =
+            row.querySelector(".treatment-duration");
+
+        const price =
+            row.querySelector(".treatment-price");
+
+        if (select?.value) {
+
+            const option =
+                select.options[select.selectedIndex];
+
+            if (duration.value === "")
+                duration.value = option.dataset.duration || "";
+
+            if (price.value === "")
+                price.value = option.dataset.price || "";
+        }
+    });
+
+    reindexRows();
+    updateSummary();
     updateCustomer();
-
-    if (service) {
-        updateService(false);
-    } else {
-        updateEndTime();
-    }
 
 });

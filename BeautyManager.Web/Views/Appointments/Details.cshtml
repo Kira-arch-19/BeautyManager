@@ -37,15 +37,17 @@
         AppointmentStatus.NoShow => "bg-warning text-dark",
         _ => "bg-secondary"
     };
+
+    var serviceItems = Model.ServiceItems
+        .OrderBy(x => x.SortOrder)
+        .ToList();
 }
 
 <div class="container-fluid py-4">
 
     <a asp-action="Index"
        class="text-muted text-decoration-none">
-
         ← Torna agli appuntamenti
-
     </a>
 
     @if (TempData["SuccessMessage"] is string message)
@@ -62,14 +64,20 @@
         </div>
     }
 
+    <!-- INTESTAZIONE -->
+
     <div class="d-flex flex-wrap justify-content-between
                 align-items-center gap-3 my-4">
 
         <div>
 
             <h1 class="h3 mb-2">
-                @Model.ServiceName
+                Dettagli appuntamento
             </h1>
+
+            <p class="text-muted mb-2">
+                @Model.CustomerName
+            </p>
 
             <span class="badge @badgeClass">
                 @status
@@ -78,6 +86,14 @@
         </div>
 
         <div class="d-flex flex-wrap gap-2">
+
+            <a asp-action="Create"
+               asp-route-customerId="@Model.CustomerId"
+               class="btn btn-outline-secondary">
+
+                + Nuovo appuntamento
+
+            </a>
 
             <a href="@Model.WhatsAppUrl"
                target="_blank"
@@ -105,9 +121,13 @@
 
     <div class="row g-4">
 
+        <!-- COLONNA PRINCIPALE -->
+
         <div class="col-lg-8">
 
-            <div class="card beauty-card">
+            <!-- INFORMAZIONI APPUNTAMENTO -->
+
+            <div class="card beauty-card mb-4">
 
                 <div class="card-body p-4">
 
@@ -120,7 +140,7 @@
 
                         <span>
                             @start.ToString("HH:mm")
-                            -
+                            –
                             @end.ToString("HH:mm")
                         </span>
 
@@ -167,7 +187,9 @@
                             </p>
 
                             <strong>
-                                @start.ToString("dddd dd MMMM yyyy", culture)
+                                @start.ToString(
+                                    "dddd dd MMMM yyyy",
+                                    culture)
                             </strong>
 
                         </div>
@@ -180,7 +202,7 @@
 
                             <strong>
                                 @start.ToString("HH:mm")
-                                -
+                                –
                                 @end.ToString("HH:mm")
                             </strong>
 
@@ -189,7 +211,7 @@
                         <div class="col-md-6">
 
                             <p class="small text-muted mb-1">
-                                Durata
+                                Durata complessiva
                             </p>
 
                             <strong>
@@ -201,35 +223,182 @@
                         <div class="col-md-6">
 
                             <p class="small text-muted mb-1">
-                                Prezzo
+                                Numero trattamenti
                             </p>
 
-                            <strong class="fs-4">
-                                @Model.Price.ToString("C2", culture)
+                            <strong>
+                                @(serviceItems.Count > 0
+                                    ? serviceItems.Count
+                                    : 1)
                             </strong>
 
                         </div>
 
                     </div>
 
-                    <hr class="my-4" />
+                </div>
 
-                    <h6>Note</h6>
+            </div>
 
-                    <p class="text-muted"
-                       style="white-space: pre-wrap; overflow-wrap: anywhere;">@(Model.Notes ?? "Nessuna nota.")</p>
+            <!-- TRATTAMENTI -->
+
+            <div class="card beauty-card mb-4">
+
+                <div class="card-body p-4">
+
+                    <h5 class="mb-4">
+                        Trattamenti prenotati
+                    </h5>
+
+                    <div class="table-responsive">
+
+                        <table class="table beauty-table align-middle">
+
+                            <thead>
+
+                                <tr>
+                                    <th>#</th>
+                                    <th>Trattamento</th>
+                                    <th>Durata</th>
+                                    <th class="text-end">Prezzo</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                @if (serviceItems.Count > 0)
+                                {
+                                    @for (var i = 0;
+                                          i < serviceItems.Count;
+                                          i++)
+                                    {
+                                        var item = serviceItems[i];
+
+                                        <tr>
+
+                                            <td>@(i + 1)</td>
+
+                                            <td>
+
+                                                <div class="d-flex align-items-center gap-2">
+
+                                                    <span class="appointment-color"
+                                                          style="background-color: @item.ServiceColor;">
+                                                    </span>
+
+                                                    @item.ServiceName
+
+                                                </div>
+
+                                            </td>
+
+                                            <td>
+                                                @item.DurationMinutes min
+                                            </td>
+
+                                            <td class="text-end">
+
+                                                @item.Price.ToString(
+                                                    "C2", culture)
+
+                                            </td>
+
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+
+                                        <td>1</td>
+
+                                        <td>
+
+                                            <div class="d-flex align-items-center gap-2">
+
+                                                <span class="appointment-color"
+                                                      style="background-color: @Model.ServiceColor;">
+                                                </span>
+
+                                                @Model.ServiceName
+
+                                            </div>
+
+                                        </td>
+
+                                        <td>
+                                            @Model.DurationMinutes min
+                                        </td>
+
+                                        <td class="text-end">
+                                            @Model.Price.ToString(
+                                                "C2", culture)
+                                        </td>
+
+                                    </tr>
+                                }
+
+                            </tbody>
+
+                            <tfoot>
+
+                                <tr>
+
+                                    <th colspan="2">
+                                        Totale appuntamento
+                                    </th>
+
+                                    <th>
+                                        @Model.DurationMinutes min
+                                    </th>
+
+                                    <th class="text-end">
+
+                                        @Model.Price.ToString(
+                                            "C2", culture)
+
+                                    </th>
+
+                                </tr>
+
+                            </tfoot>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- NOTE -->
+
+            <div class="card beauty-card mb-4">
+
+                <div class="card-body p-4">
+
+                    <h5 class="mb-3">Note appuntamento</h5>
+
+                    <p class="text-muted mb-0"
+                       style="white-space: pre-wrap;
+                              overflow-wrap: anywhere;">@(string.IsNullOrWhiteSpace(Model.Notes)
+                            ? "Nessuna nota."
+                            : Model.Notes)</p>
 
                     @if (Model.Status == AppointmentStatus.Cancelled)
                     {
-                        <div class="alert alert-danger">
+                        <div class="alert alert-danger mt-4 mb-0">
 
                             <strong>
                                 Appuntamento annullato
                             </strong>
 
                             <p class="mb-0 mt-2">
-                                @(Model.CancellationReason ??
-                                    "Nessuna motivazione specificata.")
+
+                                @(Model.CancellationReason
+                                    ?? "Nessuna motivazione specificata.")
+
                             </p>
 
                         </div>
@@ -241,17 +410,66 @@
 
         </div>
 
+        <!-- COLONNA DESTRA -->
+
         <div class="col-lg-4">
+
+            <!-- RIEPILOGO ECONOMICO -->
 
             <div class="card beauty-card mb-4">
 
                 <div class="card-body p-4">
 
-                    <h5 class="mb-3">Promemoria WhatsApp</h5>
+                    <h5 class="mb-4">Riepilogo</h5>
+
+                    <div class="summary-label">
+                        Prezzo complessivo
+                    </div>
+
+                    <div class="appointment-total mb-4">
+
+                        @Model.Price.ToString("C2", culture)
+
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-3">
+
+                        <span>Durata totale</span>
+
+                        <strong>
+                            @Model.DurationMinutes min
+                        </strong>
+
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+
+                        <span>Stato</span>
+
+                        <span class="badge @badgeClass">
+                            @status
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- PROMEMORIA WHATSAPP -->
+
+            <div class="card beauty-card mb-4">
+
+                <div class="card-body p-4">
+
+                    <h5 class="mb-3">
+                        Promemoria WhatsApp
+                    </h5>
 
                     @if (Model.ReminderEnabled &&
                          Model.CustomerWhatsAppOptIn &&
-                         Model.IsEditable)
+                         Model.IsEditable &&
+                         !hasStarted)
                     {
                         <span class="badge bg-success">
                             Richiesto
@@ -265,13 +483,124 @@
                     }
 
                     <p class="small text-muted mt-3 mb-0">
+
                         L'invio effettivo dipende dalle impostazioni
                         e dall'attivazione del servizio WhatsApp.
+
                     </p>
 
                 </div>
 
             </div>
+
+            <!-- MODIFICA MANUALE DELLO STATO -->
+
+            @if (User.IsInRole("Admin"))
+            {
+                <div class="card beauty-card mb-4">
+
+                    <div class="card-body p-4">
+
+                        <h5 class="mb-3">
+                            Modifica stato
+                        </h5>
+
+                        <form asp-action="ChangeStatus"
+                              method="post">
+
+                            <input type="hidden"
+                                   name="Id"
+                                   value="@Model.Id" />
+
+                            <label for="manualStatus"
+                                   class="form-label">
+
+                                Stato appuntamento
+
+                            </label>
+
+                            <select id="manualStatus"
+                                    name="Status"
+                                    class="form-select mb-3">
+
+                                <option value="0"
+                                        selected="@(Model.Status == AppointmentStatus.Scheduled)">
+
+                                    Programmato
+
+                                </option>
+
+                                <option value="1"
+                                        selected="@(Model.Status == AppointmentStatus.Confirmed)">
+
+                                    Confermato
+
+                                </option>
+
+                                <option value="2"
+                                        selected="@(Model.Status == AppointmentStatus.Completed)">
+
+                                    Completato
+
+                                </option>
+
+                                <option value="3"
+                                        selected="@(Model.Status == AppointmentStatus.Cancelled)">
+
+                                    Annullato
+
+                                </option>
+
+                                <option value="4"
+                                        selected="@(Model.Status == AppointmentStatus.NoShow)">
+
+                                    Non presentato
+
+                                </option>
+
+                            </select>
+
+                            <div id="cancellationReasonContainer"
+                                 class="mb-3">
+
+                                <label for="manualCancellationReason"
+                                       class="form-label">
+
+                                    Motivo annullamento
+
+                                </label>
+
+                                <textarea id="manualCancellationReason"
+                                          name="CancellationReason"
+                                          class="form-control"
+                                          maxlength="500"
+                                          rows="3"
+                                          placeholder="Motivazione facoltativa">@(Model.CancellationReason)</textarea>
+
+                            </div>
+
+                            <button type="submit"
+                                    class="btn btn-beauty w-100">
+
+                                Aggiorna stato
+
+                            </button>
+
+                        </form>
+
+                        <p class="small text-muted mt-3 mb-0">
+
+                            Puoi correggere lo stato anche degli
+                            appuntamenti completati o annullati.
+
+                        </p>
+
+                    </div>
+
+                </div>
+            }
+
+            <!-- AZIONI RAPIDE -->
 
             @if (Model.IsEditable)
             {
@@ -280,7 +609,7 @@
                     <div class="card-body p-4">
 
                         <h5 class="mb-4">
-                            Gestione appuntamento
+                            Azioni rapide
                         </h5>
 
                         @if (Model.Status == AppointmentStatus.Scheduled)
@@ -331,15 +660,6 @@
 
                             </form>
                         }
-                        else
-                        {
-                            <p class="small text-muted">
-
-                                Potrai completare l'appuntamento
-                                dopo l'orario di inizio.
-
-                            </p>
-                        }
 
                         <hr />
 
@@ -349,7 +669,7 @@
 
                         <form asp-action="Cancel"
                               method="post"
-                              onsubmit="return confirm('Annullare definitivamente questo appuntamento?');">
+                              onsubmit="return confirm('Annullare questo appuntamento?');">
 
                             <input type="hidden"
                                    name="Id"
@@ -359,8 +679,7 @@
                                       maxlength="500"
                                       class="form-control mb-3"
                                       rows="3"
-                                      placeholder="Motivo dell'annullamento (facoltativo)">
-                            </textarea>
+                                      placeholder="Motivo dell'annullamento (facoltativo)"></textarea>
 
                             <button type="submit"
                                     class="btn btn-outline-danger w-100">
@@ -376,8 +695,90 @@
                 </div>
             }
 
+            <!-- INFORMAZIONI REGISTRAZIONE -->
+
+            <div class="card beauty-card">
+
+                <div class="card-body p-4">
+
+                    <h6 class="mb-3">
+                        Informazioni registrazione
+                    </h6>
+
+                    <p class="small text-muted mb-1">
+                        Creato il
+                    </p>
+
+                    <p class="small mb-3">
+
+                        @TimeZoneInfo.ConvertTimeFromUtc(
+                            Model.CreatedAt, timeZone)
+                            .ToString("dd/MM/yyyy HH:mm")
+
+                    </p>
+
+                    @if (Model.UpdatedAt.HasValue)
+                    {
+                        <p class="small text-muted mb-1">
+                            Ultima modifica
+                        </p>
+
+                        <p class="small mb-0">
+
+                            @TimeZoneInfo.ConvertTimeFromUtc(
+                                Model.UpdatedAt.Value, timeZone)
+                                .ToString("dd/MM/yyyy HH:mm")
+
+                        </p>
+                    }
+
+                </div>
+
+            </div>
+
         </div>
 
     </div>
 
 </div>
+
+@section Scripts {
+
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const status =
+                document.getElementById("manualStatus");
+
+            const container =
+                document.getElementById("cancellationReasonContainer");
+
+            const reason =
+                document.getElementById("manualCancellationReason");
+
+            if (!status || !container)
+                return;
+
+            function updateCancellationReason() {
+
+                const isCancelled = status.value === "3";
+
+                container.classList.toggle(
+                    "d-none", !isCancelled);
+
+                if (reason)
+                    reason.disabled = !isCancelled;
+            }
+
+            status.addEventListener(
+                "change",
+                updateCancellationReason
+            );
+
+            updateCancellationReason();
+
+        });
+
+    </script>
+}

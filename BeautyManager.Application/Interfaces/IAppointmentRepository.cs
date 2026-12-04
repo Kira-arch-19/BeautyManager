@@ -36,4 +36,6 @@ public interface IAppointmentRepository
     Task AddAsync(Appointment appointment);
 
     Task SaveChangesAsync();
+    Task<IReadOnlyList<Service>> GetServicesAsync(
+    IEnumerable<Guid> serviceIds);
 }

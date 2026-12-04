@@ -30,6 +30,7 @@ public class AppointmentRepository : IAppointmentRepository
             .AsNoTracking()
             .Include(x => x.Customer)
             .Include(x => x.Service)
+            .Include(x => x.ServiceItems)
             .AsQueryable();
 
         if (fromUtc.HasValue)
@@ -81,7 +82,18 @@ public class AppointmentRepository : IAppointmentRepository
             page,
             pageSize);
     }
+public async Task<IReadOnlyList<Service>> GetServicesAsync(
+    IEnumerable<Guid> serviceIds)
+{
+    var ids = serviceIds
+        .Distinct()
+        .ToArray();
 
+    return await _context.Services
+        .AsNoTracking()
+        .Where(x => ids.Contains(x.Id))
+        .ToListAsync();
+}
     public async Task<Appointment?> GetByIdAsync(
         Guid id)
     {

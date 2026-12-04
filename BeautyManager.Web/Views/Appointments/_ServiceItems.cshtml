@@ -1,0 +1,214 @@
+@using System.Globalization
+@using BeautyManager.Application.DTOs.Appointments
+@model List<BeautyManager.Web.ViewModels.Appointments.AppointmentServiceItemViewModel>
+
+@{
+    var catalog = ViewData["TreatmentOptions"]
+        as IReadOnlyList<ServiceOptionDto>
+        ?? Array.Empty<ServiceOptionDto>();
+
+    var culture = CultureInfo.InvariantCulture;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">Trattamenti</h5>
+
+    <button type="button"
+            id="addTreatment"
+            class="btn btn-outline-secondary btn-sm">
+        + Aggiungi trattamento
+    </button>
+</div>
+
+<div id="treatmentRows">
+
+    @for (var i = 0; i < Model.Count; i++)
+    {
+        var item = Model[i];
+        var selectedService = catalog.FirstOrDefault(
+            x => x.Id == item.ServiceId);
+
+        <div class="treatment-row mb-3">
+
+            <input type="hidden"
+                   data-field="ItemId"
+                   name="Services[@i].ItemId"
+                   value="@item.ItemId" />
+
+            <div class="row g-3 align-items-end">
+
+                <div class="col-md-5">
+
+                    <label class="form-label">Trattamento</label>
+
+                    @if (item.ItemId.HasValue)
+                    {
+                        <input type="hidden"
+                               data-field="ServiceId"
+                               name="Services[@i].ServiceId"
+                               value="@item.ServiceId" />
+
+                        <input type="text"
+                               class="form-control"
+                               value="@(selectedService?.Name ?? "Trattamento storico")"
+                               readonly />
+                    }
+                    else
+                    {
+                        <select data-field="ServiceId"
+                                name="Services[@i].ServiceId"
+                                class="form-select treatment-select"
+                                required>
+
+                            <option value="">
+                                Seleziona trattamento
+                            </option>
+
+                            @foreach (var service in catalog)
+                            {
+                                <option value="@service.Id"
+                                        selected="@(item.ServiceId == service.Id)"
+                                        data-duration="@service.DurationMinutes"
+                                        data-price="@service.Price.ToString("0.00", culture)">
+                                    @service.Name
+                                </option>
+                            }
+
+                        </select>
+                    }
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <label class="form-label">Durata (min)</label>
+
+                    <input type="number"
+                           data-field="DurationMinutes"
+                           name="Services[@i].DurationMinutes"
+                           value="@item.DurationMinutes"
+                           min="1"
+                           max="1440"
+                           required
+                           class="form-control treatment-duration" />
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <label class="form-label">Prezzo (€)</label>
+
+                    <input type="hidden"
+                           data-invariant="Price"
+                           name="__Invariant"
+                           value="Services[@i].Price" />
+
+                    <input type="number"
+                           data-field="Price"
+                           name="Services[@i].Price"
+                           value="@item.Price?.ToString("0.00", culture)"
+                           min="0"
+                           max="99999999.99"
+                           step="0.01"
+                           required
+                           class="form-control treatment-price" />
+
+                </div>
+
+                <div class="col-md-1">
+
+                    <button type="button"
+                            class="btn btn-outline-danger remove-treatment w-100"
+                            aria-label="Rimuovi trattamento">
+                        ×
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+    }
+
+</div>
+
+<template id="treatmentTemplate">
+
+    <div class="treatment-row mb-3">
+
+        <input type="hidden"
+               data-field="ItemId" />
+
+        <div class="row g-3 align-items-end">
+
+            <div class="col-md-5">
+
+                <label class="form-label">Trattamento</label>
+
+                <select data-field="ServiceId"
+                        class="form-select treatment-select"
+                        required>
+
+                    <option value="">
+                        Seleziona trattamento
+                    </option>
+
+                    @foreach (var service in catalog)
+                    {
+                        <option value="@service.Id"
+                                data-duration="@service.DurationMinutes"
+                                data-price="@service.Price.ToString("0.00", culture)">
+                            @service.Name
+                        </option>
+                    }
+
+                </select>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label">Durata (min)</label>
+
+                <input type="number"
+                       data-field="DurationMinutes"
+                       min="1"
+                       max="1440"
+                       required
+                       class="form-control treatment-duration" />
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label">Prezzo (€)</label>
+
+                <input type="hidden"
+                       name="__Invariant"
+                       data-invariant="Price" />
+
+                <input type="number"
+                       data-field="Price"
+                       min="0"
+                       max="99999999.99"
+                       step="0.01"
+                       required
+                       class="form-control treatment-price" />
+
+            </div>
+
+            <div class="col-md-1">
+
+                <button type="button"
+                        class="btn btn-outline-danger remove-treatment w-100"
+                        aria-label="Rimuovi trattamento">
+                    ×
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</template>

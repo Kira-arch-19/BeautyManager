@@ -124,136 +124,242 @@ public class AppointmentService : IAppointmentService
     // CREATE
     // ========================================
 
-    public async Task<Guid> CreateAsync(
-        CreateAppointmentDto dto)
+ public async Task<Guid> CreateAsync(
+    CreateAppointmentDto dto)
+{
+    var customer = await _repository
+        .GetCustomerAsync(dto.CustomerId);
+
+    if (customer is null)
     {
-        var customer =
-            await _repository.GetCustomerAsync(
-                dto.CustomerId);
-
-        if (customer is null || !customer.IsActive)
-        {
-            throw new DomainException(
-                "Il cliente selezionato non è disponibile.");
-        }
-
-        var service =
-            await _repository.GetServiceAsync(
-                dto.ServiceId);
-
-        if (service is null || !service.IsActive)
-        {
-            throw new DomainException(
-                "Il trattamento selezionato non è disponibile.");
-        }
-
-        var settings = await GetSettingsAsync();
-
-        var startAt = ConvertToUtc(
-            dto.LocalStartAt,
-            settings.TimeZoneId);
-
-        var endAt = startAt.AddMinutes(
-            service.DurationMinutes);
-
-        var price = dto.Price ?? service.Price;
-
-        ValidatePrice(price);
-        ValidateNotes(dto.Notes);
-
-        ValidateSchedule(
-            startAt,
-            endAt,
-            settings);
-
-        var appointment = new Appointment(
-            customer.Id,
-            service.Id,
-            startAt,
-            endAt,
-            price,
-            dto.Notes,
-            dto.ReminderEnabled &&
-            customer.WhatsAppOptIn);
-
-        await _repository.AddAsync(appointment);
-
-        await _repository.SaveChangesAsync();
-
-        return appointment.Id;
+        throw new DomainException(
+            "Cliente non trovato.");
     }
 
+    if (!customer.IsActive)
+    {
+        throw new DomainException(
+            "Il cliente non è attivo.");
+    }
+
+    var settings = await _repository
+        .GetBusinessSettingsAsync()
+        ?? throw new DomainException(
+            "Configurazione attività non trovata.");
+
+    // Supporto temporaneo alla vecchia interfaccia.
+
+    var requestedServices = dto.Services
+        ?? new List<SaveAppointmentServiceItemDto>
+        {
+            new(
+                dto.ServiceId,
+                null,
+                dto.Price)
+        };
+
+    var selections = await ResolveServicesAsync(
+        requestedServices);
+
+    var timeZone = TimeZoneInfo.FindSystemTimeZoneById(
+        settings.TimeZoneId);
+
+    var localStart = DateTime.SpecifyKind(
+        dto.LocalStartAt,
+        DateTimeKind.Unspecified);
+
+    if (timeZone.IsInvalidTime(localStart) ||
+        timeZone.IsAmbiguousTime(localStart))
+    {
+        throw new DomainException(
+            "Orario locale non valido o ambiguo.");
+    }
+
+    var startAt = TimeZoneInfo.ConvertTimeToUtc(
+        localStart,
+        timeZone);
+
+    var totalDuration = selections.Sum(
+        x => x.DurationMinutes);
+
+    var endAt = startAt.AddMinutes(totalDuration);
+
+    ValidateSchedule(
+        startAt,
+        endAt,
+        settings);
+
+    ValidateNotes(dto.Notes);
+
+    var appointment = new Appointment(
+        customer.Id,
+        startAt,
+        selections,
+        dto.Notes,
+        dto.ReminderEnabled
+            && customer.WhatsAppOptIn
+            && startAt > DateTime.UtcNow);
+
+    await _repository.AddAsync(appointment);
+
+    await _repository.SaveChangesAsync();
+
+    return appointment.Id;
+}
     // ========================================
     // UPDATE
     // ========================================
 
-    public async Task<bool> UpdateAsync(
-        Guid id,
-        UpdateAppointmentDto dto)
+ public async Task<bool> UpdateAsync(
+    Guid id,
+    UpdateAppointmentDto dto)
+{
+    var appointment = await _repository.GetByIdAsync(id);
+
+    if (appointment is null)
+        return false;
+
+    if (appointment.Status != AppointmentStatus.Scheduled &&
+        appointment.Status != AppointmentStatus.Confirmed)
     {
-        var appointment =
-            await _repository.GetByIdAsync(id);
+        throw new DomainException(
+            "L'appuntamento non è modificabile.");
+    }
 
-        if (appointment is null)
-            return false;
+    var settings = await _repository
+        .GetBusinessSettingsAsync()
+        ?? throw new DomainException(
+            "Configurazione attività non trovata.");
 
-        EnsureEditable(appointment);
+    ValidateNotes(dto.Notes);
 
-        ValidatePrice(dto.Price);
-        ValidateNotes(dto.Notes);
+    var timeZone = TimeZoneInfo.FindSystemTimeZoneById(
+        settings.TimeZoneId);
 
-        var settings = await GetSettingsAsync();
+    var localStart = DateTime.SpecifyKind(
+        dto.LocalStartAt,
+        DateTimeKind.Unspecified);
 
-        var currentLocalStart =
-            TimeZoneInfo.ConvertTimeFromUtc(
-                appointment.StartAt,
-                TimeZoneInfo.FindSystemTimeZoneById(
-                    settings.TimeZoneId));
+    var currentLocalStart = TimeZoneInfo.ConvertTimeFromUtc(
+        appointment.StartAt,
+        timeZone);
 
-        // Conserva l'istante UTC originale se
-        // l'orario locale non viene modificato.
+    DateTime startAt;
 
-        var startAt =
-            dto.LocalStartAt == currentLocalStart
-                ? appointment.StartAt
-                : ConvertToUtc(
-                    dto.LocalStartAt,
-                    settings.TimeZoneId);
-
-        // Conserva la durata originale
-        // dell'appuntamento.
-
-        var endAt = startAt.Add(
-            appointment.EndAt - appointment.StartAt);
-
-        if (startAt != appointment.StartAt)
+    if (localStart == currentLocalStart)
+    {
+        startAt = appointment.StartAt;
+    }
+    else
+    {
+        if (timeZone.IsInvalidTime(localStart) ||
+            timeZone.IsAmbiguousTime(localStart))
         {
-            EnsureBookingAvailable(appointment);
-
-            ValidateSchedule(
-                startAt,
-                endAt,
-                settings);
-
+            throw new DomainException(
+                "Orario locale non valido o ambiguo.");
         }
 
-        appointment.Reschedule(
-            startAt,
-            endAt);
-
-        appointment.UpdatePrice(dto.Price);
-
-        appointment.UpdateNotes(dto.Notes);
-
-        appointment.SetReminderEnabled(
-            dto.ReminderEnabled &&
-            appointment.Customer.IsActive &&
-            appointment.Customer.WhatsAppOptIn);
-
-        await _repository.SaveChangesAsync();
-
-        return true;
+        startAt = TimeZoneInfo.ConvertTimeToUtc(
+            localStart,
+            timeZone);
     }
+
+    IReadOnlyList<AppointmentServiceSelection> selections;
+
+    if (dto.Services is not null)
+    {
+        selections = await ResolveUpdatedServicesAsync(
+            appointment,
+            dto.Services);
+    }
+    else
+    {
+        // Compatibilità con la vecchia interfaccia.
+
+        selections = appointment.ServiceItems
+            .OrderBy(x => x.SortOrder)
+            .Select(x => new AppointmentServiceSelection(
+                x.ServiceId,
+                x.ServiceName,
+                x.ServiceColor,
+                x.DurationMinutes,
+                x.Price))
+            .ToList();
+
+        if (selections.Count == 0)
+        {
+            selections = new List<AppointmentServiceSelection>
+            {
+                new(
+                    appointment.ServiceId,
+                    appointment.Service.Name,
+                    appointment.Service.Color,
+                    appointment.DurationMinutes,
+                    dto.Price)
+            };
+        }
+        else if (selections.Count == 1)
+        {
+            ValidatePrice(dto.Price);
+
+            selections = new List<AppointmentServiceSelection>
+            {
+                selections[0] with
+                {
+                    Price = dto.Price
+                }
+            };
+        }
+        else if (dto.Price != appointment.Price)
+        {
+            throw new DomainException(
+                "Modificare i prezzi dei singoli trattamenti.");
+        }
+    }
+
+    var totalDuration = selections.Sum(
+        x => x.DurationMinutes);
+
+    var endAt = startAt.AddMinutes(totalDuration);
+
+    ValidateSchedule(
+        startAt,
+        endAt,
+        settings);
+
+    ValidatePrice(selections.Sum(x => x.Price));
+
+    appointment.Reschedule(
+        startAt,
+        endAt);
+
+    var currentServices = appointment.ServiceItems
+        .OrderBy(x => x.SortOrder)
+        .Select(x => new AppointmentServiceSelection(
+            x.ServiceId,
+            x.ServiceName,
+            x.ServiceColor,
+            x.DurationMinutes,
+            x.Price))
+        .ToList();
+
+    if (!currentServices.SequenceEqual(selections))
+    {
+        appointment.SetServices(selections);
+    }
+
+    appointment.UpdateNotes(dto.Notes);
+
+    appointment.SetReminderEnabled(
+        dto.ReminderEnabled
+        && appointment.Customer.IsActive
+        && appointment.Customer.WhatsAppOptIn
+        && startAt > DateTime.UtcNow);
+
+    await _repository.SaveChangesAsync();
+
+    return true;
+}
 
     // ========================================
     // RESCHEDULE
@@ -296,7 +402,31 @@ public class AppointmentService : IAppointmentService
 
         return true;
     }
+public async Task<bool> ChangeStatusAsync(
+    Guid id,
+    AppointmentStatus status,
+    string? cancellationReason = null)
+{
+    var appointment = await _repository
+        .GetByIdAsync(id);
 
+    if (appointment is null)
+        return false;
+
+    if (cancellationReason?.Length > 500)
+    {
+        throw new DomainException(
+            "La motivazione non può superare 500 caratteri.");
+    }
+
+    appointment.ChangeStatus(
+        status,
+        cancellationReason);
+
+    await _repository.SaveChangesAsync();
+
+    return true;
+}
     // ========================================
     // COMPLETE
     // ========================================
@@ -537,32 +667,237 @@ public class AppointmentService : IAppointmentService
                 "Il trattamento non è più attivo.");
         }
     }
+private async Task<IReadOnlyList<AppointmentServiceSelection>>
+    ResolveServicesAsync(
+        IReadOnlyList<SaveAppointmentServiceItemDto> requestedServices)
+{
+    if (requestedServices is null ||
+        requestedServices.Count == 0)
+    {
+        throw new DomainException(
+            "Selezionare almeno un trattamento.");
+    }
 
+    var serviceIds = requestedServices
+        .Select(x => x.ServiceId)
+        .Distinct()
+        .ToArray();
+
+    var services = await _repository
+        .GetServicesAsync(serviceIds);
+
+    var serviceMap = services.ToDictionary(x => x.Id);
+
+    var result = new List<AppointmentServiceSelection>();
+
+    foreach (var requested in requestedServices)
+    {
+        if (!serviceMap.TryGetValue(
+                requested.ServiceId,
+                out var service))
+        {
+            throw new DomainException(
+                "Uno dei trattamenti selezionati non esiste.");
+        }
+
+        if (!service.IsActive)
+        {
+            throw new DomainException(
+                $"Il trattamento {service.Name} non è attivo.");
+        }
+
+        var duration = requested.DurationMinutes
+            ?? service.DurationMinutes;
+
+        var price = requested.Price
+            ?? service.Price;
+
+        if (duration is < 1 or > 1440)
+        {
+            throw new DomainException(
+                $"Durata non valida per {service.Name}.");
+        }
+
+        ValidatePrice(price);
+
+        result.Add(new AppointmentServiceSelection(
+            service.Id,
+            service.Name,
+            service.Color,
+            duration,
+            price));
+    }
+
+    if (result.Sum(x => (long)x.DurationMinutes) > 1440)
+    {
+        throw new DomainException(
+            "La durata complessiva non può superare 24 ore.");
+    }
+
+    ValidatePrice(result.Sum(x => x.Price));
+
+    return result;
+}
+
+private async Task<IReadOnlyList<AppointmentServiceSelection>>
+    ResolveUpdatedServicesAsync(
+        Appointment appointment,
+        IReadOnlyList<SaveAppointmentServiceItemDto> requestedServices)
+{
+    if (requestedServices.Count == 0)
+    {
+        throw new DomainException(
+            "Selezionare almeno un trattamento.");
+    }
+
+    var existingItems = appointment.ServiceItems
+        .ToDictionary(x => x.Id);
+
+    var usedItemIds = new HashSet<Guid>();
+
+    var services = await _repository.GetServicesAsync(
+        requestedServices.Select(x => x.ServiceId));
+
+    var serviceMap = services.ToDictionary(x => x.Id);
+
+    var result = new List<AppointmentServiceSelection>();
+
+    foreach (var requested in requestedServices)
+    {
+        if (requested.ItemId.HasValue)
+        {
+            if (!usedItemIds.Add(requested.ItemId.Value))
+            {
+                throw new DomainException(
+                    "Trattamento duplicato.");
+            }
+
+            if (!existingItems.TryGetValue(
+                    requested.ItemId.Value,
+                    out var existing))
+            {
+                throw new DomainException(
+                    "Trattamento associato non trovato.");
+            }
+
+            if (existing.ServiceId != requested.ServiceId)
+            {
+                throw new DomainException(
+                    "Il riferimento al trattamento non è valido.");
+            }
+
+            var duration = requested.DurationMinutes
+                ?? existing.DurationMinutes;
+
+            var price = requested.Price
+                ?? existing.Price;
+
+            ValidatePrice(price);
+
+            result.Add(new AppointmentServiceSelection(
+                existing.ServiceId,
+                existing.ServiceName,
+                existing.ServiceColor,
+                duration,
+                price));
+
+            continue;
+        }
+
+        if (!serviceMap.TryGetValue(
+                requested.ServiceId,
+                out var service))
+        {
+            throw new DomainException(
+                "Trattamento non trovato.");
+        }
+
+        if (!service.IsActive)
+        {
+            throw new DomainException(
+                $"Il trattamento {service.Name} non è attivo.");
+        }
+
+        var newDuration = requested.DurationMinutes
+            ?? service.DurationMinutes;
+
+        var newPrice = requested.Price
+            ?? service.Price;
+
+        ValidatePrice(newPrice);
+
+        result.Add(new AppointmentServiceSelection(
+            service.Id,
+            service.Name,
+            service.Color,
+            newDuration,
+            newPrice));
+    }
+
+    if (result.Any(x => x.DurationMinutes is < 1 or > 1440))
+    {
+        throw new DomainException(
+            "Durata trattamento non valida.");
+    }
+
+    if (result.Sum(x => (long)x.DurationMinutes) > 1440)
+    {
+        throw new DomainException(
+            "Durata complessiva non valida.");
+    }
+
+    ValidatePrice(result.Sum(x => x.Price));
+
+    return result;
+}
     // ========================================
     // MAPPING
     // ========================================
+private static AppointmentDto MapToDto(
+    Appointment appointment)
+{
+    var serviceItems = appointment.ServiceItems
+        .OrderBy(x => x.SortOrder)
+        .ToList();
 
-    private static AppointmentDto MapToDto(
-        Appointment appointment)
+    return new AppointmentDto(
+        appointment.Id,
+        appointment.CustomerId,
+        appointment.Customer.FullName,
+        appointment.Customer.PhoneNumber,
+        appointment.Customer.WhatsAppOptIn,
+        appointment.ServiceId,
+
+        serviceItems.Count > 0
+            ? string.Join(
+                " + ",
+                serviceItems.Select(x => x.ServiceName))
+            : appointment.Service.Name,
+
+        serviceItems.FirstOrDefault()?.ServiceColor
+            ?? appointment.Service.Color,
+
+        appointment.StartAt,
+        appointment.EndAt,
+        appointment.Price,
+        appointment.Notes,
+        appointment.Status,
+        appointment.ReminderEnabled,
+        appointment.ScheduleVersion,
+        appointment.CancellationReason,
+        appointment.CreatedAt,
+        appointment.UpdatedAt)
     {
-        return new AppointmentDto(
-            appointment.Id,
-            appointment.CustomerId,
-            appointment.Customer.FullName,
-            appointment.Customer.PhoneNumber,
-            appointment.Customer.WhatsAppOptIn,
-            appointment.ServiceId,
-            appointment.Service.Name,
-            appointment.Service.Color,
-            appointment.StartAt,
-            appointment.EndAt,
-            appointment.Price,
-            appointment.Notes,
-            appointment.Status,
-            appointment.ReminderEnabled,
-            appointment.ScheduleVersion,
-            appointment.CancellationReason,
-            appointment.CreatedAt,
-            appointment.UpdatedAt);
-    }
+        ServiceItems = serviceItems
+            .Select(x => new AppointmentServiceItemDto(
+                x.Id,
+                x.ServiceId,
+                x.ServiceName,
+                x.ServiceColor,
+                x.DurationMinutes,
+                x.Price,
+                x.SortOrder))
+            .ToList()
+    };
+}
 }

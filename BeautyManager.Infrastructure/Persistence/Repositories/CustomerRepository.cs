@@ -100,23 +100,36 @@ public class CustomerRepository : ICustomerRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task<IReadOnlyList<CustomerAppointmentDto>>
-        GetAppointmentsAsync(Guid customerId)
-    {
-        return await _context.Appointments
-            .AsNoTracking()
-            .Where(x => x.CustomerId == customerId)
-            .OrderByDescending(x => x.StartAt)
-            .Take(100)
-            .Select(x => new CustomerAppointmentDto(
-                x.Id,
-                x.Service.Name,
-                x.StartAt,
-                x.EndAt,
-                x.Price,
-                x.Status))
-            .ToListAsync();
-    }
+   public async Task<IReadOnlyList<CustomerAppointmentDto>>
+    GetAppointmentsAsync(Guid customerId)
+{
+    var appointments = await _context.Appointments
+        .AsNoTracking()
+        .Include(x => x.Service)
+        .Include(x => x.ServiceItems)
+        .Where(x => x.CustomerId == customerId)
+        .OrderByDescending(x => x.StartAt)
+        .Take(100)
+        .ToListAsync();
+
+    return appointments
+        .Select(x => new CustomerAppointmentDto(
+            x.Id,
+
+            x.ServiceItems.Count > 0
+                ? string.Join(
+                    " + ",
+                    x.ServiceItems
+                        .OrderBy(i => i.SortOrder)
+                        .Select(i => i.ServiceName))
+                : x.Service.Name,
+
+            x.StartAt,
+            x.EndAt,
+            x.Price,
+            x.Status))
+        .ToList();
+}
     public async Task<bool> HasAppointmentsAsync(Guid customerId)
     {
     return await _context.Appointments

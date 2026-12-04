@@ -3,7 +3,7 @@ using BeautyManager.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-
+using BeautyManager.Infrastructure.Persistence.Configurations;
 namespace BeautyManager.Infrastructure.Persistence;
 
 public class ApplicationDbContext
@@ -22,7 +22,8 @@ public class ApplicationDbContext
     public DbSet<Appointment> Appointments => Set<Appointment>();
 
     public DbSet<ReminderLog> ReminderLogs => Set<ReminderLog>();
-
+    public DbSet<AppointmentServiceItem> AppointmentServiceItems
+    => Set<AppointmentServiceItem>();
     public DbSet<BusinessSettings> BusinessSettings
         => Set<BusinessSettings>();
 
@@ -33,7 +34,8 @@ public class ApplicationDbContext
 
         builder.ApplyConfigurationsFromAssembly(
             typeof(ApplicationDbContext).Assembly);
-
+        builder.ApplyConfiguration(
+        new AppointmentServiceItemConfiguration());
         builder.Entity<ApplicationUser>(entity =>
         {
             entity.Property(x => x.FirstName)

@@ -124,10 +124,15 @@ public class AppointmentsController : Controller
         return View(new AppointmentCreateViewModel
         {
             CustomerId = customerId,
-            Date = date?.Date ?? now.Date.AddDays(1),
+            Date = date?.Date ?? now.Date,
             StartTime = time ?? options.OpeningTime,
             ReminderEnabled = true,
-            Options = options
+            Options = options,
+
+            Services = new List<AppointmentServiceItemViewModel>
+            {
+                new()
+            }
         });
     }
 
@@ -137,8 +142,16 @@ public class AppointmentsController : Controller
 
     [HttpPost]
     public async Task<IActionResult> Create(
-        AppointmentCreateViewModel model)
+        AppointmentCreateViewModel model,
+        bool createAnother = false)
     {
+        if (model.Services.Count == 0)
+        {
+            ModelState.AddModelError(
+                nameof(model.Services),
+                "Seleziona almeno un trattamento.");
+        }
+
         if (!ModelState.IsValid)
         {
             model.Options =
@@ -153,19 +166,38 @@ public class AppointmentsController : Controller
                 model.Date!.Value.Date.Add(
                     model.StartTime!.Value.ToTimeSpan());
 
+            var services = model.Services
+                .Select(x => new SaveAppointmentServiceItemDto(
+                    x.ServiceId!.Value,
+                    x.DurationMinutes,
+                    x.Price))
+                .ToList();
+
             var dto = new CreateAppointmentDto(
                 model.CustomerId!.Value,
-                model.ServiceId!.Value,
+                services[0].ServiceId,
                 localStart,
-                model.Price,
+                null,
                 model.Notes,
-                model.ReminderEnabled);
+                model.ReminderEnabled,
+                services);
 
             var id =
                 await _appointmentService.CreateAsync(dto);
 
             TempData["SuccessMessage"] =
                 "Appuntamento registrato correttamente.";
+
+            if (createAnother)
+            {
+                return RedirectToAction(
+                    nameof(Create),
+                    new
+                    {
+                        date = model.Date,
+                        time = model.StartTime
+                    });
+            }
 
             return RedirectToAction(
                 nameof(Details),
@@ -219,6 +251,29 @@ public class AppointmentsController : Controller
                 appointment.StartAt,
                 timeZone);
 
+        var services = appointment.ServiceItems
+            .OrderBy(x => x.SortOrder)
+            .Select(x => new AppointmentServiceItemViewModel
+            {
+                ItemId = x.Id,
+                ServiceId = x.ServiceId,
+                DurationMinutes = x.DurationMinutes,
+                Price = x.Price
+            })
+            .ToList();
+
+        // Compatibilità con eventuali vecchi appuntamenti.
+
+        if (services.Count == 0)
+        {
+            services.Add(new AppointmentServiceItemViewModel
+            {
+                ServiceId = appointment.ServiceId,
+                DurationMinutes = appointment.DurationMinutes,
+                Price = appointment.Price
+            });
+        }
+
         return View(new AppointmentEditViewModel
         {
             Id = appointment.Id,
@@ -234,7 +289,9 @@ public class AppointmentsController : Controller
             StartTime = TimeOnly.FromDateTime(localStart),
             Price = appointment.Price,
             Notes = appointment.Notes,
-            ReminderEnabled = appointment.ReminderEnabled
+            ReminderEnabled = appointment.ReminderEnabled,
+            Options = options,
+            Services = services
         });
     }
 
@@ -268,6 +325,16 @@ public class AppointmentsController : Controller
 
         PopulateEditModel(model, appointment);
 
+        model.Options =
+            await _appointmentService.GetOptionsAsync();
+
+        if (model.Services.Count == 0)
+        {
+            ModelState.AddModelError(
+                nameof(model.Services),
+                "Seleziona almeno un trattamento.");
+        }
+
         if (!ModelState.IsValid)
             return View(model);
 
@@ -277,11 +344,20 @@ public class AppointmentsController : Controller
                 model.Date!.Value.Date.Add(
                     model.StartTime!.Value.ToTimeSpan());
 
+            var services = model.Services
+                .Select(x => new SaveAppointmentServiceItemDto(
+                    x.ServiceId!.Value,
+                    x.DurationMinutes,
+                    x.Price,
+                    x.ItemId))
+                .ToList();
+
             var dto = new UpdateAppointmentDto(
                 localStart,
-                model.Price,
+                appointment.Price,
                 model.Notes,
-                model.ReminderEnabled);
+                model.ReminderEnabled,
+                services);
 
             var updated =
                 await _appointmentService.UpdateAsync(id, dto);
@@ -304,6 +380,34 @@ public class AppointmentsController : Controller
 
             return View(model);
         }
+    }
+
+    // ========================================
+    // MODIFICA MANUALE DELLO STATO
+    // ========================================
+
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> ChangeStatus(
+        AppointmentChangeStatusViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            TempData["ErrorMessage"] =
+                "Lo stato o la motivazione non sono validi.";
+
+            return RedirectToAction(
+                nameof(Details),
+                new { id = model.Id });
+        }
+
+        return await ExecuteActionAsync(
+            model.Id,
+            () => _appointmentService.ChangeStatusAsync(
+                model.Id,
+                model.Status!.Value,
+                model.CancellationReason),
+            "Stato appuntamento aggiornato correttamente.");
     }
 
     // ========================================
@@ -418,5 +522,7 @@ public class AppointmentsController : Controller
 
         model.CustomerWhatsAppOptIn =
             appointment.CustomerWhatsAppOptIn;
+
+        model.Price = appointment.Price;
     }
 }

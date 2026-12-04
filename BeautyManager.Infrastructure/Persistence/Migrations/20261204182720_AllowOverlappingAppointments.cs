@@ -1,11 +1,9 @@
-﻿using System;
-using Microsoft.EntityFrameworkCore.Migrations;
+﻿using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace BeautyManager.Infrastructure.Persistence.Migrations
-{
-    /// <inheritdoc />
+namespace BeautyManager.Infrastructure.Persistence.Migrations;
+
 public partial class AllowOverlappingAppointments : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

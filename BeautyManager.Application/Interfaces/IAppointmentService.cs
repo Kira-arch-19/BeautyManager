@@ -38,4 +38,8 @@ public interface IAppointmentService
         string? reason);
 
     Task<bool> MarkAsNoShowAsync(Guid id);
+    Task<bool> ChangeStatusAsync(
+    Guid id,
+    AppointmentStatus status,
+    string? cancellationReason = null);
 }

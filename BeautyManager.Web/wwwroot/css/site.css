@@ -1,3 +1,7 @@
+/* =========================================
+   GLOBAL VARIABLES
+========================================= */
+
 :root {
     --beauty-primary: #996c87;
     --beauty-primary-dark: #80536e;
@@ -5,7 +9,13 @@
     --beauty-border: #e9dfe5;
     --beauty-text: #49333f;
     --beauty-muted: #95838e;
+    --beauty-white: #ffffff;
+    --beauty-soft: #f0e8ed;
 }
+
+/* =========================================
+   BASE
+========================================= */
 
 html {
     min-height: 100%;
@@ -15,6 +25,7 @@ html {
 body {
     min-height: 100vh;
     margin: 0;
+
     display: flex;
     flex-direction: column;
 
@@ -32,10 +43,12 @@ a {
     color: var(--beauty-primary-dark);
 }
 
-/* Navbar */
+/* =========================================
+   NAVBAR
+========================================= */
 
 .beauty-navbar {
-    background: #ffffff;
+    background: var(--beauty-white);
     border-bottom: 1px solid var(--beauty-border);
     padding: 14px 0;
 }
@@ -52,6 +65,10 @@ a {
     font-weight: 500;
     padding: 9px 16px;
     border-radius: 8px;
+
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
 }
 
 .beauty-navbar .nav-link:hover {
@@ -63,26 +80,35 @@ a {
     border: 1px solid var(--beauty-border);
 }
 
-/* Cards */
+/* =========================================
+   CARDS
+========================================= */
 
 .beauty-card {
     border: 1px solid var(--beauty-border);
     border-radius: 14px;
-    background: #ffffff;
+    background: var(--beauty-white);
 
     box-shadow:
         0 3px 15px rgba(73, 51, 63, 0.04);
 }
 
-/* Buttons */
+/* =========================================
+   BUTTONS
+========================================= */
 
 .btn-beauty {
     background-color: var(--beauty-primary);
     border-color: var(--beauty-primary);
     color: #ffffff;
+
     font-weight: 500;
     border-radius: 8px;
     padding: 9px 16px;
+
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease;
 }
 
 .btn-beauty:hover,
@@ -93,13 +119,24 @@ a {
     color: #ffffff;
 }
 
-/* Tables */
+.btn-beauty:disabled {
+    background-color: var(--beauty-primary);
+    border-color: var(--beauty-primary);
+    color: #ffffff;
+    opacity: 0.6;
+}
+
+/* =========================================
+   TABLES
+========================================= */
 
 .beauty-table thead th {
-    background-color: #f0e8ed;
+    background-color: var(--beauty-soft);
     color: #695361;
+
     font-size: 13px;
     font-weight: 600;
+
     padding: 14px;
     white-space: nowrap;
 }
@@ -108,13 +145,26 @@ a {
     padding: 14px;
     font-size: 14px;
     border-color: #f1eaee;
+    vertical-align: middle;
 }
 
-.beauty-table tbody tr:hover {
-    background: #fcf8fa;
+.beauty-table tbody tr:hover > td {
+    background-color: #fcf8fa;
 }
 
-/* Customer avatar */
+.beauty-table tfoot th {
+    background: var(--beauty-soft);
+    color: var(--beauty-text);
+
+    padding: 14px;
+    font-weight: 650;
+
+    border-top: 1px solid var(--beauty-border);
+}
+
+/* =========================================
+   CUSTOMER AVATAR
+========================================= */
 
 .customer-avatar {
     width: 38px;
@@ -140,7 +190,9 @@ a {
     font-size: 22px;
 }
 
-/* Forms */
+/* =========================================
+   FORMS
+========================================= */
 
 .form-control,
 .form-select {
@@ -166,6 +218,13 @@ a {
     border-color: var(--beauty-primary);
 }
 
+.form-check-input:focus {
+    border-color: var(--beauty-primary);
+
+    box-shadow:
+        0 0 0 3px rgba(153, 108, 135, 0.12);
+}
+
 .field-validation-error {
     font-size: 13px;
 }
@@ -174,36 +233,16 @@ a {
     display: none;
 }
 
-/* Footer */
-
-.beauty-footer {
-    margin-top: auto;
-    border-top: 1px solid var(--beauty-border);
-    padding: 18px 0;
-    color: var(--beauty-muted);
-    font-size: 12px;
+.input-validation-error {
+    border-color: #dc3545;
 }
 
-/* Responsive */
+input[readonly].form-control {
+    background-color: #f5eff3;
+    color: #695361;
+}
 
-@media (max-width: 768px) {
-
-    .beauty-navbar .navbar-brand {
-        font-size: 18px;
-    }
-
-    .beauty-navbar .navbar-collapse {
-        padding-top: 16px;
-    }
-
-    .beauty-card {
-        border-radius: 10px;
-    }
-
-    .beauty-table tbody td {
-        padding: 10px;
-    }
-    /* =========================================
+/* =========================================
    TREATMENTS CATALOG
 ========================================= */
 
@@ -237,28 +276,29 @@ a {
     align-items: center;
     justify-content: center;
 
-    color: #49333f;
+    color: var(--beauty-text);
     font-size: 24px;
 }
 
 .treatment-description {
     min-height: 44px;
     font-size: 14px;
+
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
-.treatment-price {
+.treatment-card .treatment-price {
     font-size: 23px;
     font-weight: 650;
     color: var(--beauty-text);
 }
 
-.treatment-duration {
+.treatment-card .treatment-duration {
     font-size: 13px;
 
-    background: #f0e8ed;
-    color: #80536e;
+    background: var(--beauty-soft);
+    color: var(--beauty-primary-dark);
 
     border-radius: 8px;
     padding: 6px 12px;
@@ -279,9 +319,14 @@ a {
     cursor: pointer;
 }
 
+/* =========================================
+   CALENDAR PREVIEW
+========================================= */
+
 .calendar-preview-container {
     padding: 20px;
-    background: #faf7f9;
+    background: var(--beauty-background);
+
     border: 1px solid var(--beauty-border);
     border-radius: 12px;
 }
@@ -291,7 +336,6 @@ a {
     min-height: 80px;
 
     padding: 14px 18px;
-
     border-radius: 8px;
 
     display: flex;
@@ -299,23 +343,27 @@ a {
     justify-content: center;
     gap: 5px;
 
-    color: #49333f;
+    color: var(--beauty-text);
     overflow-wrap: anywhere;
+
     border-left: 5px solid rgba(0, 0, 0, 0.15);
 }
 
 .calendar-event-preview span {
     font-size: 13px;
 }
+
 /* =========================================
    APPOINTMENTS
 ========================================= */
 
 .appointment-color {
     display: inline-block;
+
     width: 12px;
     height: 12px;
     flex-shrink: 0;
+
     border-radius: 50%;
 }
 
@@ -329,7 +377,7 @@ a {
     padding: 18px;
 
     background-color: #D8B4C8;
-    color: #49333f;
+    color: var(--beauty-text);
 
     border-radius: 10px;
     border-left: 5px solid rgba(0, 0, 0, 0.15);
@@ -346,8 +394,235 @@ a {
     font-size: 13px;
 }
 
-input[readonly].form-control {
-    background-color: #f5eff3;
-    color: #695361;
+/* =========================================
+   MULTI-TREATMENT APPOINTMENTS
+========================================= */
+
+.treatment-row {
+    background: var(--beauty-background);
+    border: 1px solid var(--beauty-border);
+    border-radius: 12px;
+
+    padding: 18px;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
 }
+
+.treatment-row:hover {
+    border-color: #cdb3c3;
+
+    box-shadow:
+        0 3px 10px rgba(73, 51, 63, 0.04);
+}
+
+.treatment-row .form-label {
+    font-size: 0.85rem;
+    color: #695361;
+    font-weight: 500;
+}
+
+.treatment-row .form-control,
+.treatment-row .form-select {
+    background-color: #ffffff;
+}
+
+.treatment-row .treatment-price,
+.treatment-row .treatment-duration {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--beauty-text);
+
+    background-color: #ffffff;
+}
+
+.treatment-row input[readonly] {
+    background-color: #f5eff3;
+}
+
+/* Add treatment button */
+
+#addTreatment {
+    color: var(--beauty-primary-dark);
+    border-color: var(--beauty-primary);
+
+    border-radius: 8px;
+    padding: 8px 12px;
+
+    font-weight: 500;
+}
+
+#addTreatment:hover {
+    background-color: var(--beauty-primary);
+    color: #ffffff;
+}
+
+/* Remove treatment button */
+
+.remove-treatment {
+    font-size: 1.2rem;
+    line-height: 1.2;
+
+    min-height: 42px;
+    border-radius: 8px;
+}
+
+.remove-treatment:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+/* =========================================
+   APPOINTMENT SUMMARY
+========================================= */
+
+.appointment-summary {
+    position: sticky;
+    top: 24px;
+}
+
+.summary-label {
+    color: var(--beauty-muted);
+    font-size: 0.85rem;
+    font-weight: 500;
+    margin-bottom: 5px;
+}
+
+.appointment-total {
+    color: var(--beauty-primary-dark);
+
+    font-size: 2.5rem;
+    font-weight: 700;
+
+    line-height: 1.2;
+    letter-spacing: -1px;
+    overflow-wrap: anywhere;
+}
+
+#previewDuration {
+    color: var(--beauty-text);
+}
+
+#previewService {
+    color: var(--beauty-primary-dark);
+}
+
+#EndTime {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+#reminderInfo {
+    font-size: 12px;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.beauty-footer {
+    margin-top: auto;
+
+    border-top: 1px solid var(--beauty-border);
+    padding: 18px 0;
+
+    color: var(--beauty-muted);
+    font-size: 12px;
+}
+
+/* =========================================
+   RESPONSIVE - TABLET
+========================================= */
+
+@media (max-width: 1199px) {
+
+    .appointment-summary {
+        position: static;
+    }
+}
+
+/* =========================================
+   RESPONSIVE - MOBILE
+========================================= */
+
+@media (max-width: 768px) {
+
+    .beauty-navbar .navbar-brand {
+        font-size: 18px;
+    }
+
+    .beauty-navbar .navbar-collapse {
+        padding-top: 16px;
+    }
+
+    .beauty-card {
+        border-radius: 10px;
+    }
+
+    .beauty-table tbody td,
+    .beauty-table thead th {
+        padding: 10px;
+    }
+
+    .treatment-row {
+        padding: 14px;
+    }
+
+    .appointment-total {
+        font-size: 2rem;
+    }
+
+    .appointment-preview {
+        padding: 14px;
+    }
+
+    .remove-treatment {
+        width: 100%;
+    }
+
+    .calendar-preview-container {
+        padding: 12px;
+    }
+}
+
+/* =========================================
+   RESPONSIVE - SMALL MOBILE
+========================================= */
+
+@media (max-width: 480px) {
+
+    .beauty-card .card-body {
+        padding: 16px !important;
+    }
+
+    .treatment-row {
+        padding: 12px;
+    }
+
+    .appointment-total {
+        font-size: 1.8rem;
+    }
+
+    #addTreatment {
+        font-size: 12px;
+    }
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .treatment-card,
+    .treatment-row,
+    .btn-beauty,
+    .beauty-navbar .nav-link {
+        transition: none;
+    }
+
+    .treatment-card:hover {
+        transform: none;
+    }
 }

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using BeautyManager.Application.DTOs.Appointments;
 
 namespace BeautyManager.Web.ViewModels.Appointments;
 
@@ -16,9 +17,16 @@ public class AppointmentEditViewModel
     [ValidateNever]
     public string ServiceColor { get; set; } = "#D8B4C8";
 
+    [ValidateNever]
     public int DurationMinutes { get; set; }
 
+    [ValidateNever]
     public bool CustomerWhatsAppOptIn { get; set; }
+
+    [MinLength(1,
+        ErrorMessage = "Seleziona almeno un trattamento.")]
+    public List<AppointmentServiceItemViewModel> Services
+        { get; set; } = new();
 
     [Required(ErrorMessage = "Inserisci la data.")]
     [DataType(DataType.Date)]
@@ -30,11 +38,7 @@ public class AppointmentEditViewModel
     [Display(Name = "Ora di inizio")]
     public TimeOnly? StartTime { get; set; }
 
-    [Range(typeof(decimal), "0", "99999999.99",
-        ParseLimitsInInvariantCulture = true,
-        ConvertValueInInvariantCulture = true,
-        ErrorMessage = "Inserisci un prezzo valido.")]
-    [Display(Name = "Prezzo (€)")]
+    [ValidateNever]
     public decimal Price { get; set; }
 
     [StringLength(4000)]
@@ -43,4 +47,8 @@ public class AppointmentEditViewModel
 
     [Display(Name = "Abilita promemoria WhatsApp")]
     public bool ReminderEnabled { get; set; }
+
+    [ValidateNever]
+    public AppointmentOptionsDto Options
+        { get; set; } = null!;
 }

@@ -40,34 +40,81 @@ public class Appointment : BaseEntity
     protected Appointment() { }
 
     public Appointment(
-        Guid customerId,
-        Guid serviceId,
-        DateTime startAt,
-        DateTime endAt,
-        decimal price,
-        string? notes = null,
-        bool reminderEnabled = true)
-    {
-        if (customerId == Guid.Empty)
-            throw new DomainException("Cliente non valido.");
+    Guid customerId,
+    DateTime startAt,
+    IEnumerable<AppointmentServiceSelection> services,
+    string? notes = null,
+    bool reminderEnabled = true)
+{
+    if (customerId == Guid.Empty)
+        throw new DomainException(
+            "Cliente non valido.");
 
-        if (serviceId == Guid.Empty)
-            throw new DomainException("Trattamento non valido.");
+    if (startAt.Kind != DateTimeKind.Utc)
+        throw new DomainException(
+            "L'orario deve essere espresso in UTC.");
 
-        ValidateDates(startAt, endAt);
+    CustomerId = customerId;
+    StartAt = startAt;
+    EndAt = startAt;
 
-        if (price < 0)
-            throw new DomainException("Prezzo non valido.");
+    Notes = notes?.Trim();
+    ReminderEnabled = reminderEnabled;
 
-        CustomerId = customerId;
-        ServiceId = serviceId;
-        StartAt = startAt;
-        EndAt = endAt;
-        Price = price;
-        Notes = notes?.Trim();
-        ReminderEnabled = reminderEnabled;
-    }
+    SetServices(services);
 
+    ScheduleVersion = 1;
+}
+public Appointment(
+    Guid customerId,
+    Guid serviceId,
+    DateTime startAt,
+    DateTime endAt,
+    decimal price,
+    string? notes = null,
+    bool reminderEnabled = true)
+{
+    if (customerId == Guid.Empty)
+        throw new DomainException("Cliente non valido.");
+
+    if (serviceId == Guid.Empty)
+        throw new DomainException("Trattamento non valido.");
+
+    ValidateDates(startAt, endAt);
+
+    if (price < 0)
+        throw new DomainException("Prezzo non valido.");
+
+    CustomerId = customerId;
+    ServiceId = serviceId;
+    StartAt = startAt;
+    EndAt = endAt;
+    Price = price;
+    Notes = notes?.Trim();
+    ReminderEnabled = reminderEnabled;
+}
+public void ChangeStatus(
+    AppointmentStatus status,
+    string? cancellationReason = null)
+{
+    if (!Enum.IsDefined(status))
+        throw new DomainException(
+            "Stato appuntamento non valido.");
+
+    var previousStatus = Status;
+
+    Status = status;
+
+    CancellationReason =
+        status == AppointmentStatus.Cancelled
+            ? cancellationReason?.Trim()
+            : null;
+
+    if (previousStatus != status)
+        ScheduleVersion++;
+
+    MarkAsUpdated();
+}
     public void Reschedule(
         DateTime startAt,
         DateTime endAt)
@@ -186,4 +233,64 @@ public class Appointment : BaseEntity
             throw new DomainException(
                 "L'orario di fine deve essere successivo all'inizio.");
     }
+    public void SetServices(
+    IEnumerable<AppointmentServiceSelection> services)
+{
+    EnsureEditable();
+
+    if (services is null)
+        throw new DomainException(
+            "Trattamenti non validi.");
+
+    var selections = services.ToList();
+
+    if (selections.Count == 0)
+        throw new DomainException(
+            "Selezionare almeno un trattamento.");
+
+    var items = selections
+        .Select((service, index) =>
+            new AppointmentServiceItem(
+                Id,
+                service.ServiceId,
+                service.ServiceName,
+                service.ServiceColor,
+                service.DurationMinutes,
+                service.Price,
+                index))
+        .ToList();
+
+    var totalDuration = items.Sum(
+        x => x.DurationMinutes);
+
+    var totalPrice = items.Sum(
+        x => x.Price);
+
+    if (totalDuration > 1440)
+        throw new DomainException(
+            "Durata complessiva non valida.");
+
+    if (totalPrice > 99999999.99m)
+        throw new DomainException(
+            "Prezzo complessivo non valido.");
+
+    var newEndAt = StartAt.AddMinutes(totalDuration);
+
+    _serviceItems.Clear();
+    _serviceItems.AddRange(items);
+
+    // Compatibilità temporanea con il vecchio modello
+    ServiceId = items[0].ServiceId;
+
+    Price = totalPrice;
+
+    if (EndAt != newEndAt)
+    {
+        EndAt = newEndAt;
+        ScheduleVersion++;
+        Status = AppointmentStatus.Scheduled;
+    }
+
+    MarkAsUpdated();
+}
 }
