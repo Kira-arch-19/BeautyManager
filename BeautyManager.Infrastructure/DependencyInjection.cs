@@ -1,5 +1,7 @@
 using BeautyManager.Infrastructure.Identity;
 using BeautyManager.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -13,6 +15,8 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        // Database configuration
+
         var connectionString =
             configuration.GetConnectionString("DefaultConnection");
 
@@ -26,6 +30,8 @@ public static class DependencyInjection
         {
             options.UseNpgsql(connectionString);
         });
+
+        // Identity configuration
 
         services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(
             options =>
@@ -42,11 +48,12 @@ public static class DependencyInjection
                     TimeSpan.FromMinutes(15);
 
                 options.Lockout.MaxFailedAccessAttempts = 5;
-
                 options.Lockout.AllowedForNewUsers = true;
             })
             .AddEntityFrameworkStores<ApplicationDbContext>()
             .AddDefaultTokenProviders();
+
+        // Authentication cookie configuration
 
         services.ConfigureApplicationCookie(options =>
         {
@@ -56,9 +63,35 @@ public static class DependencyInjection
             options.ExpireTimeSpan = TimeSpan.FromHours(8);
             options.SlidingExpiration = true;
 
+            options.Cookie.Name = "BeautyManager.Auth";
             options.Cookie.HttpOnly = true;
-            options.Cookie.SecurePolicy =
-                Microsoft.AspNetCore.Http.CookieSecurePolicy.Always;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Lax;
+
+            // Validate authenticated users
+
+            options.Events.OnValidatePrincipal = async context =>
+            {
+                await SecurityStampValidator
+                    .ValidatePrincipalAsync(context);
+
+                if (context.Principal?.Identity?.IsAuthenticated != true)
+                    return;
+
+                var userManager = context.HttpContext.RequestServices
+                    .GetRequiredService<UserManager<ApplicationUser>>();
+
+                var user = await userManager.GetUserAsync(
+                    context.Principal);
+
+                if (user is null || !user.IsActive)
+                {
+                    context.RejectPrincipal();
+
+                    await context.HttpContext.SignOutAsync(
+                        IdentityConstants.ApplicationScheme);
+                }
+            };
         });
 
         return services;

@@ -29,6 +29,37 @@
                     </ul>
                 </div>
             </div>
+            @if (User.Identity?.IsAuthenticated == true)
+{
+    <div class="d-flex align-items-center gap-3">
+
+        <span class="text-muted">
+            @User.Identity.Name
+        </span>
+
+        <a asp-controller="Account"
+           asp-action="ChangePassword"
+           class="btn btn-outline-secondary btn-sm">
+
+            Modifica password
+
+        </a>
+
+        <form asp-controller="Account"
+              asp-action="Logout"
+              method="post">
+
+            <button type="submit"
+                    class="btn btn-outline-danger btn-sm">
+
+                Esci
+
+            </button>
+
+        </form>
+
+    </div>
+}
         </nav>
     </header>
     <div class="container">
