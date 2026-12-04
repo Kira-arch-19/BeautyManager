@@ -84,7 +84,17 @@
                class="btn btn-beauty">
                 Modifica
             </a>
+            @if (customer.IsActive)
+{
+    <a asp-controller="Appointments"
+       asp-action="Create"
+       asp-route-customerId="@customer.Id"
+       class="btn btn-beauty">
 
+        + Nuovo appuntamento
+
+    </a>
+}
         </div>
 
     </div>

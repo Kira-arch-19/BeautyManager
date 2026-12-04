@@ -307,5 +307,47 @@ a {
 .calendar-event-preview span {
     font-size: 13px;
 }
+/* =========================================
+   APPOINTMENTS
+========================================= */
 
+.appointment-color {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    border-radius: 50%;
+}
+
+.appointment-preview {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+
+    min-height: 100px;
+    padding: 18px;
+
+    background-color: #D8B4C8;
+    color: #49333f;
+
+    border-radius: 10px;
+    border-left: 5px solid rgba(0, 0, 0, 0.15);
+
+    overflow-wrap: anywhere;
+}
+
+.appointment-preview strong {
+    font-size: 16px;
+    font-weight: 650;
+}
+
+.appointment-preview span {
+    font-size: 13px;
+}
+
+input[readonly].form-control {
+    background-color: #f5eff3;
+    color: #695361;
+}
 }

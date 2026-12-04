@@ -1,0 +1,305 @@
+@using BeautyManager.Domain.Enums
+@using System.Globalization
+@model BeautyManager.Web.ViewModels.Appointments.AppointmentIndexViewModel
+
+@{
+    ViewData["Title"] = "Appuntamenti";
+
+    var timeZone =
+        TimeZoneInfo.FindSystemTimeZoneById(Model.TimeZoneId);
+
+    var culture = CultureInfo.GetCultureInfo("it-IT");
+}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center gap-3 mb-4">
+
+        <div>
+            <h1 class="h3 mb-1">Appuntamenti</h1>
+            <p class="text-muted mb-0">
+                Gestisci le prenotazioni della tua attività.
+            </p>
+        </div>
+
+        <a asp-action="Create" class="btn btn-beauty">
+            + Nuovo appuntamento
+        </a>
+
+    </div>
+
+    @if (TempData["SuccessMessage"] is string message)
+    {
+        <div class="alert alert-success">@message</div>
+    }
+
+    @if (TempData["ErrorMessage"] is string error)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+
+    <div class="card beauty-card mb-4">
+        <div class="card-body">
+
+            <form asp-action="Index"
+                  method="get"
+                  class="row g-3 align-items-end">
+
+                <div class="col-md-2">
+                    <label class="form-label">Dal</label>
+                    <input asp-for="From"
+                           type="date"
+                           asp-format="{0:yyyy-MM-dd}"
+                           class="form-control" />
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Al</label>
+                    <input asp-for="To"
+                           type="date"
+                           asp-format="{0:yyyy-MM-dd}"
+                           class="form-control" />
+                </div>
+
+                <div class="col-md-3">
+
+                    <label class="form-label">Cliente</label>
+
+                    <select asp-for="CustomerId"
+                            class="form-select">
+
+                        <option value="">Tutti i clienti</option>
+
+                        @foreach (var customer in Model.Customers)
+                        {
+                            <option value="@customer.Id">
+                                @customer.FullName
+                            </option>
+                        }
+
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+
+                    <label class="form-label">Stato</label>
+
+                    <select asp-for="Status"
+                            class="form-select">
+
+                        <option value="">Tutti gli stati</option>
+                        <option value="Scheduled">Programmato</option>
+                        <option value="Confirmed">Confermato</option>
+                        <option value="Completed">Completato</option>
+                        <option value="Cancelled">Annullato</option>
+                        <option value="NoShow">Non presentato</option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-2">
+
+                    <button type="submit"
+                            class="btn btn-beauty w-100">
+
+                        Filtra
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+    <div class="card beauty-card">
+
+        <div class="table-responsive">
+
+            <table class="table beauty-table align-middle mb-0">
+
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Orario</th>
+                        <th>Cliente</th>
+                        <th>Trattamento</th>
+                        <th>Prezzo</th>
+                        <th>Stato</th>
+                        <th>Azioni</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var appointment in Model.Appointments.Items)
+                    {
+                        var start = TimeZoneInfo.ConvertTimeFromUtc(
+                            appointment.StartAt, timeZone);
+
+                        var end = TimeZoneInfo.ConvertTimeFromUtc(
+                            appointment.EndAt, timeZone);
+
+                        var status = appointment.Status switch
+                        {
+                            AppointmentStatus.Scheduled => "Programmato",
+                            AppointmentStatus.Confirmed => "Confermato",
+                            AppointmentStatus.Completed => "Completato",
+                            AppointmentStatus.Cancelled => "Annullato",
+                            AppointmentStatus.NoShow => "Non presentato",
+                            _ => "Sconosciuto"
+                        };
+
+                        var badgeClass = appointment.Status switch
+                        {
+                            AppointmentStatus.Scheduled => "bg-primary",
+                            AppointmentStatus.Confirmed => "bg-info text-dark",
+                            AppointmentStatus.Completed => "bg-success",
+                            AppointmentStatus.Cancelled => "bg-danger",
+                            AppointmentStatus.NoShow => "bg-warning text-dark",
+                            _ => "bg-secondary"
+                        };
+
+                        <tr>
+
+                            <td>@start.ToString("dd/MM/yyyy")</td>
+
+                            <td>
+                                @start.ToString("HH:mm") -
+                                @end.ToString("HH:mm")
+                            </td>
+
+                            <td>
+                                <a asp-controller="Customers"
+                                   asp-action="Details"
+                                   asp-route-id="@appointment.CustomerId">
+
+                                    @appointment.CustomerName
+
+                                </a>
+                            </td>
+
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+
+                                    <span class="appointment-color"
+                                          style="background-color: @appointment.ServiceColor;">
+                                    </span>
+
+                                    @appointment.ServiceName
+
+                                </div>
+                            </td>
+
+                            <td>
+                                @appointment.Price.ToString("C2", culture)
+                            </td>
+
+                            <td>
+                                <span class="badge @badgeClass">
+                                    @status
+                                </span>
+                            </td>
+
+                            <td>
+
+                                <div class="d-flex flex-wrap gap-2">
+
+                                    <a asp-action="Details"
+                                       asp-route-id="@appointment.Id"
+                                       class="btn btn-outline-secondary btn-sm">
+
+                                        Apri
+
+                                    </a>
+
+                                    @if (appointment.IsEditable)
+                                    {
+                                        <a asp-action="Edit"
+                                           asp-route-id="@appointment.Id"
+                                           class="btn btn-beauty btn-sm">
+
+                                            Modifica
+
+                                        </a>
+                                    }
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                    @if (Model.Appointments.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7"
+                                class="text-center text-muted py-5">
+
+                                Nessun appuntamento trovato.
+
+                            </td>
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="card-body d-flex flex-wrap
+                    justify-content-between align-items-center gap-3">
+
+            <span class="text-muted">
+                @Model.Appointments.TotalCount appuntamenti trovati
+            </span>
+
+            <div class="d-flex align-items-center gap-3">
+
+                @if (Model.Appointments.HasPreviousPage)
+                {
+                    <a asp-action="Index"
+                       asp-route-page="@(Model.Appointments.Page - 1)"
+                       asp-route-from="@(Model.From?.ToString("yyyy-MM-dd"))"
+                       asp-route-to="@(Model.To?.ToString("yyyy-MM-dd"))"
+                       asp-route-status="@Model.Status"
+                       asp-route-customerId="@Model.CustomerId"
+                       class="btn btn-outline-secondary btn-sm">
+
+                        Precedente
+
+                    </a>
+                }
+
+                <span>
+                    Pagina @Model.Appointments.Page
+                    di @Math.Max(1, Model.Appointments.TotalPages)
+                </span>
+
+                @if (Model.Appointments.HasNextPage)
+                {
+                    <a asp-action="Index"
+                       asp-route-page="@(Model.Appointments.Page + 1)"
+                       asp-route-from="@(Model.From?.ToString("yyyy-MM-dd"))"
+                       asp-route-to="@(Model.To?.ToString("yyyy-MM-dd"))"
+                       asp-route-status="@Model.Status"
+                       asp-route-customerId="@Model.CustomerId"
+                       class="btn btn-outline-secondary btn-sm">
+
+                        Successiva
+
+                    </a>
+                }
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
