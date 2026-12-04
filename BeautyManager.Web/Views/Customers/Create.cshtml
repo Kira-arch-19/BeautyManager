@@ -1,0 +1,36 @@
+@model BeautyManager.Web.ViewModels.Customers.CustomerFormViewModel
+
+@{
+    ViewData["Title"] = "Nuovo cliente";
+}
+
+<div class="container py-4">
+
+    <div class="mb-4">
+
+        <h1 class="h3">Nuovo cliente</h1>
+
+        <p class="text-muted">
+            Registra un nuovo cliente nell'anagrafica.
+        </p>
+
+    </div>
+
+    <div class="card beauty-card">
+        <div class="card-body p-4">
+
+            <form asp-action="Create" method="post">
+
+                <partial name="_CustomerForm"
+                         model="Model" />
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
