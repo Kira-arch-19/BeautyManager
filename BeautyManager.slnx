@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="BeautyManager.Application/BeautyManager.Application.csproj" />
+  <Project Path="BeautyManager.Domain/BeautyManager.Domain.csproj" />
+  <Project Path="BeautyManager.Infrastructure/BeautyManager.Infrastructure.csproj" />
+  <Project Path="BeautyManager.Tests/BeautyManager.Tests.csproj" />
+  <Project Path="BeautyManager.Web/BeautyManager.Web.csproj" />
+</Solution>
