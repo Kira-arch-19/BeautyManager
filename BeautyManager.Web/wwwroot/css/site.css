@@ -626,3 +626,85 @@ input[readonly].form-control {
         transform: none;
     }
 }
+/* BeautyManager Calendar */
+
+.calendar-heading {
+    color: #49333f;
+    font-weight: 700;
+}
+
+.calendar-container {
+    padding: 24px;
+    background: #ffffff;
+    border: 1px solid #e9dfe5;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(73, 51, 63, 0.05);
+}
+
+.calendar-page {
+    --fc-button-bg-color: #996c87;
+    --fc-button-border-color: #996c87;
+    --fc-button-hover-bg-color: #80536e;
+    --fc-button-hover-border-color: #80536e;
+    --fc-button-active-bg-color: #80536e;
+    --fc-button-active-border-color: #80536e;
+    --fc-today-bg-color: #faf0f5;
+    --fc-border-color: #e9dfe5;
+    --fc-now-indicator-color: #996c87;
+}
+
+.calendar-page .fc-toolbar-title {
+    font-size: 1.25rem;
+    color: #49333f;
+}
+
+.calendar-page .fc-event {
+    border-radius: 5px;
+    cursor: pointer;
+    padding: 2px 4px;
+}
+
+.calendar-page .fc-col-header-cell {
+    background: #faf7f9;
+}
+
+.calendar-page .fc-col-header-cell-cushion,
+.calendar-page .fc-daygrid-day-number {
+    color: #49333f;
+    text-decoration: none;
+}
+
+.calendar-page .appointment-cancelled {
+    opacity: 0.5;
+    text-decoration: line-through;
+}
+
+.calendar-page .appointment-completed {
+    opacity: 0.7;
+}
+
+.calendar-page .appointment-noshow {
+    opacity: 0.5;
+}
+
+@media (max-width: 767px) {
+
+    .calendar-container {
+        padding: 10px;
+    }
+
+    .calendar-page .fc-toolbar {
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: center;
+    }
+
+    .calendar-page .fc-toolbar-title {
+        font-size: 1rem;
+    }
+
+    .calendar-page .fc-button {
+        font-size: 0.8rem;
+    }
+}
+

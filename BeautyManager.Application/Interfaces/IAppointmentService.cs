@@ -42,4 +42,6 @@ public interface IAppointmentService
     Guid id,
     AppointmentStatus status,
     string? cancellationReason = null);
+
+    Task<bool> DeleteAsync(Guid id);
 }

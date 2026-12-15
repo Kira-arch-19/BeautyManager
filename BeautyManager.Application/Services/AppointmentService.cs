@@ -857,4 +857,18 @@ private static AppointmentDto MapToDto(
             .ToList()
     };
 }
+
+    public async Task<bool> DeleteAsync(Guid id)
+    {
+        var appointment = await _repository.GetByIdAsync(id);
+
+        if (appointment is null)
+            return false;
+
+        await _repository.RemoveAsync(appointment);
+
+        await _repository.SaveChangesAsync();
+
+        return true;
+    }
 }

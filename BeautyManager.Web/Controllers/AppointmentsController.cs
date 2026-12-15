@@ -510,4 +510,32 @@ public class AppointmentsController : Controller
 
         model.Price = appointment.Price;
     }
+
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Admin)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        if (!ModelState.IsValid || id == Guid.Empty)
+            return BadRequest();
+
+        try
+        {
+            var deleted = await _appointmentService.DeleteAsync(id);
+
+            if (!deleted)
+                return NotFound();
+
+            TempData["SuccessMessage"] =
+                "Appuntamento eliminato correttamente.";
+
+            return RedirectToAction(nameof(Index));
+        }
+        catch (DomainException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+
+            return RedirectToAction(nameof(Details), new { id });
+        }
+    }
 }

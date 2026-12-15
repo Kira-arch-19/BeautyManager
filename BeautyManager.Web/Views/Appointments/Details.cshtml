@@ -742,6 +742,41 @@
 
 </div>
 
+
+@if (User.IsInRole("Admin"))
+{
+    <div class="card border-danger mt-4">
+        <div class="card-body">
+            <h5 class="card-title text-danger">
+                Eliminazione appuntamento
+            </h5>
+
+            <p class="text-muted">
+                Questa operazione elimina definitivamente
+                l'appuntamento e i relativi trattamenti.
+                Il cliente rimane registrato.
+            </p>
+
+            <form asp-controller="Appointments"
+                  asp-action="Delete"
+                  method="post"
+                  onsubmit="return confirm('Vuoi eliminare definitivamente questo appuntamento?');">
+
+                <input type="hidden"
+                       name="id"
+                       value="@Model.Id" />
+
+                <button type="submit"
+                        class="btn btn-outline-danger">
+                    Elimina appuntamento
+                </button>
+
+            </form>
+        </div>
+    </div>
+}
+
+
 @section Scripts {
 
     <script>

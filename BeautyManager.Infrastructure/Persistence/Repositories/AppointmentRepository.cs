@@ -233,4 +233,15 @@ public class AppointmentRepository : IAppointmentRepository
     {
         await _context.SaveChangesAsync();
     }
+
+    public async Task RemoveAsync(Appointment appointment)
+    {
+        var reminderLogs = await _context.ReminderLogs
+            .Where(x => x.AppointmentId == appointment.Id)
+            .ToListAsync();
+
+        _context.ReminderLogs.RemoveRange(reminderLogs);
+
+        _context.Appointments.Remove(appointment);
+    }
 }

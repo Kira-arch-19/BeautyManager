@@ -1,0 +1,209 @@
+@model BeautyManager.Application.DTOs.Appointments.AppointmentOptionsDto
+
+@{
+    ViewData["Title"] = "Calendario";
+}
+
+<link rel="stylesheet"
+      href="~/css/beauty-calendar.css"
+      asp-append-version="true" />
+
+<div class="calendar-page">
+
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center gap-3 mb-4">
+
+        <div>
+            <h1 class="calendar-heading">Calendario</h1>
+
+            <p class="text-muted mb-0">
+                Gestisci e organizza i tuoi appuntamenti.
+            </p>
+        </div>
+
+        <a asp-controller="Appointments"
+           asp-action="Create"
+           class="btn btn-primary">
+
+            + Nuovo appuntamento
+        </a>
+    </div>
+
+    <div class="calendar-filters mb-4">
+
+        <div class="row g-3 align-items-end">
+
+            <div class="col-md-4">
+
+                <label for="filter-customer"
+                       class="form-label">
+                    Cliente
+                </label>
+
+                <select id="filter-customer"
+                        class="form-select">
+
+                    <option value="">
+                        Tutti i clienti
+                    </option>
+
+                    @foreach (var customer in Model.Customers)
+                    {
+                        <option value="@customer.Id">
+                            @customer.FullName
+                        </option>
+                    }
+
+                </select>
+            </div>
+
+            <div class="col-md-3">
+
+                <label for="filter-service"
+                       class="form-label">
+                    Trattamento
+                </label>
+
+                <select id="filter-service"
+                        class="form-select">
+
+                    <option value="">
+                        Tutti i trattamenti
+                    </option>
+
+                    @foreach (var service in Model.Services)
+                    {
+                        <option value="@service.Id">
+                            @service.Name
+                        </option>
+                    }
+
+                </select>
+            </div>
+
+            <div class="col-md-3">
+
+                <label for="filter-status"
+                       class="form-label">
+                    Stato
+                </label>
+
+                <select id="filter-status"
+                        class="form-select">
+
+                    <option value="">Tutti gli stati</option>
+                    <option value="0">Programmato</option>
+                    <option value="1">Confermato</option>
+                    <option value="2">Completato</option>
+                    <option value="3">Annullato</option>
+                    <option value="4">Non presentato</option>
+
+                </select>
+            </div>
+
+            <div class="col-md-2 d-grid">
+
+                <button id="reset-calendar-filters"
+                        type="button"
+                        class="btn btn-outline-secondary">
+
+                    Azzera filtri
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div id="calendar-error"
+         class="alert alert-danger d-none"
+         role="alert">
+    </div>
+
+    <div id="calendar-success"
+         class="alert alert-success d-none"
+         role="status">
+    </div>
+
+    <div id="calendar-loading"
+         class="alert alert-light border d-none"
+         role="status">
+
+        Caricamento appuntamenti...
+
+    </div>
+
+    <div class="calendar-legend mb-3">
+
+        <span class="legend-item">
+            <span class="legend-dot scheduled"></span>
+            Programmato
+        </span>
+
+        <span class="legend-item">
+            <span class="legend-dot confirmed"></span>
+            Confermato
+        </span>
+
+        <span class="legend-item">
+            <span class="legend-dot completed"></span>
+            Completato
+        </span>
+
+        <span class="legend-item">
+            <span class="legend-dot cancelled"></span>
+            Annullato
+        </span>
+
+        <span class="legend-item">
+            <span class="legend-dot noshow"></span>
+            Non presentato
+        </span>
+
+    </div>
+
+    <div class="calendar-help mb-3">
+        Clicca su un orario per creare un appuntamento.
+        Trascina un appuntamento per spostarlo.
+        Clicca su un appuntamento per aprire i dettagli.
+    </div>
+
+    <div id="calendar-security-token">
+        @Html.AntiForgeryToken()
+    </div>
+
+    <div class="calendar-container">
+
+        <div id="beauty-calendar"
+             data-events-url="@Url.Action("Events", "Calendar")"
+             data-create-url="@Url.Action("Create", "Appointments")"
+             data-reschedule-url="@Url.Action("Reschedule", "Calendar")"
+             data-opening-time="@Model.OpeningTime.ToString("HH:mm:ss")"
+             data-closing-time="@Model.ClosingTime.ToString("HH:mm:ss")"
+             data-slot-minutes="@Model.CalendarSlotMinutes"
+             data-time-zone="@Model.TimeZoneId">
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <script src="~/lib/fullcalendar/index.global.min.js"
+            asp-append-version="true"></script>
+
+    <script src="~/lib/fullcalendar/it.global.min.js"
+            asp-append-version="true"></script>
+
+    <script src="~/lib/fullcalendar/luxon.min.js"
+            asp-append-version="true"></script>
+
+    <script src="~/lib/fullcalendar/luxon3.global.min.js"
+            asp-append-version="true"></script>
+
+    <script src="~/js/beauty-calendar.js"
+            asp-append-version="true"></script>
+}
